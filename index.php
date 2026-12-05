@@ -14,7 +14,7 @@ header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
   <meta name="description" content="Jogue dominó em duplas, contra bots ou com seus amigos.">
   <title>Dominó da Mesa</title>
   <link rel="stylesheet" href="assets/style.css?v=1">
-  <script src="assets/app.js?v=1" defer></script>
+  <script src="assets/app.js?v=2" defer></script>
 </head>
 <body>
   <div class="ambient ambient-one"></div>

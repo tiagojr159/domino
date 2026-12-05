@@ -81,7 +81,7 @@
     }
   }
   async function sync() {
-    if (polling || !csrf || document.visibilityState === 'hidden') return;
+    if (polling || !csrf || !current?.player || document.visibilityState === 'hidden') return;
     polling = true;
     try {
       const response = await request('state', {});
@@ -418,7 +418,7 @@
       const response = await request('bootstrap');
       csrf = response.csrf;
       setConnection(true);
-      saveState(response.state, true);
+      saveState(response.state || {player: null, screen: 'home'}, true);
     } catch (error) {
       setConnection(false);
       showToast(error.message);
