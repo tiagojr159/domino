@@ -1,0 +1,421 @@
+<?php
+declare(strict_types=1);
+
+final class LobbyService
+{
+    public static function register(array &$state, string $id, string $name): array
+    {
+        $state['players'][$id] = array_merge($state['players'][$id] ?? [], [
+            'id' => $id,
+            'name' => $name,
+            'createdAt' => $state['players'][$id]['createdAt'] ?? time(),
+            'lastSeen' => time(),
+            'stats' => $state['players'][$id]['stats'] ?? ['matches' => 0, 'wins' => 0, 'losses' => 0, 'draws' => 0, 'points' => 0],
+        ]);
+        self::refreshRanking($state);
+        return self::publicPlayer($state['players'][$id]);
+    }
+
+    public static function openLobby(array &$state, string $playerId): void
+    {
+        self::requirePlayer($state, $playerId);
+        if (self::activeRoom($state, $playerId)) throw new DomainException('Finalize ou saia da sala atual antes de abrir outra.');
+        $state['players'][$playerId]['screen'] = 'lobby';
+        $state['players'][$playerId]['lastSeen'] = time();
+    }
+
+    public static function openHome(array &$state, string $playerId): void
+    {
+        self::requirePlayer($state, $playerId);
+        if (self::activeRoom($state, $playerId)) throw new DomainException('Saia da sala atual antes de voltar ao início.');
+        $state['players'][$playerId]['screen'] = 'home';
+    }
+
+    public static function startSolo(array &$state, string $playerId, int $targetScore): array
+    {
+        self::requireFreePlayer($state, $playerId);
+        $targetScore = self::targetScore($targetScore);
+        $member = ['id' => $playerId, 'name' => $state['players'][$playerId]['name']];
+        $room = GameService::create([$member], 'solo', $targetScore, 1);
+        $state['rooms'][$room['id']] = $room;
+        $state['players'][$playerId]['screen'] = 'game';
+        GameService::advance($state['rooms'][$room['id']], $state);
+        return ['roomId' => $room['id']];
+    }
+
+    public static function invite(array &$state, string $fromId, string $toId, int $targetHumans, int $targetScore): array
+    {
+        self::requirePlayer($state, $fromId);
+        self::requirePlayer($state, $toId);
+        if ($fromId === $toId) throw new DomainException('Escolha outro jogador para convidar.');
+        if (!in_array($targetHumans, [2, 3, 4], true)) throw new DomainException('A sala pode ter 2, 3 ou 4 jogadores humanos.');
+        $targetScore = self::targetScore($targetScore);
+        $room = self::activeRoom($state, $fromId);
+        if ($room && $room['status'] !== 'waiting') throw new DomainException('A partida já começou.');
+        if (!$room) self::requireFreePlayer($state, $fromId);
+        if ($room && (int)$room['targetHumans'] !== $targetHumans) {
+            throw new DomainException('O número de jogadores desta sala já foi escolhido.');
+        }
+        if ($room && count($room['humanMembers']) >= $targetHumans) throw new DomainException('A sala já está completa.');
+        if (self::activeRoom($state, $toId)) throw new DomainException('Esse jogador já está em uma sala.');
+        if (time() - (int)($state['players'][$toId]['lastSeen'] ?? 0) > 18) throw new DomainException('Esse jogador não está mais online.');
+        foreach ($state['invites'] as $invite) {
+            if (($invite['status'] ?? '') === 'pending' && $invite['fromId'] === $fromId && $invite['toId'] === $toId && (int)$invite['createdAt'] + 180 > time()) {
+                throw new DomainException('Você já enviou um convite pendente para esse jogador.');
+            }
+        }
+        $inviteId = bin2hex(random_bytes(10));
+        $state['invites'][$inviteId] = [
+            'id' => $inviteId,
+            'fromId' => $fromId,
+            'toId' => $toId,
+            'roomId' => $room['id'] ?? null,
+            'targetHumans' => $targetHumans,
+            'targetScore' => $room['targetScore'] ?? $targetScore,
+            'createdAt' => time(),
+            'status' => 'pending',
+        ];
+        $state['players'][$fromId]['lastSeen'] = time();
+        return ['inviteId' => $inviteId];
+    }
+
+    public static function answerInvite(array &$state, string $playerId, string $inviteId, bool $accept): array
+    {
+        self::requireFreePlayer($state, $playerId);
+        $invite = $state['invites'][$inviteId] ?? null;
+        if (!$invite || $invite['toId'] !== $playerId || $invite['status'] !== 'pending') {
+            throw new DomainException('Esse convite não está mais disponível.');
+        }
+        if ((int)$invite['createdAt'] + 180 < time()) {
+            $state['invites'][$inviteId]['status'] = 'expired';
+            throw new DomainException('O convite expirou.');
+        }
+        if (!$accept) {
+            $state['invites'][$inviteId]['status'] = 'declined';
+            return ['accepted' => false];
+        }
+
+        $from = $state['players'][$invite['fromId']] ?? null;
+        if (!$from) throw new DomainException('Quem enviou o convite não está mais disponível.');
+        $member = ['id' => $playerId, 'name' => $state['players'][$playerId]['name']];
+        if ($invite['roomId'] === null) {
+            if (self::activeRoom($state, $invite['fromId'])) throw new DomainException('A outra pessoa já entrou em uma sala.');
+            $owner = ['id' => $invite['fromId'], 'name' => $from['name']];
+            $members = [$owner, $member];
+            $roomId = bin2hex(random_bytes(10));
+            $room = [
+                'id' => $roomId,
+                'mode' => 'multi',
+                'status' => 'waiting',
+                'ownerId' => $invite['fromId'],
+                'humanMembers' => $members,
+                'targetHumans' => (int)$invite['targetHumans'],
+                'targetScore' => (int)$invite['targetScore'],
+                'score' => [0, 0],
+                'players' => [],
+                'round' => null,
+                'createdAt' => time(),
+                'nextRoundAt' => null,
+                'winnerTeam' => null,
+                'finishedAt' => null,
+            ];
+            $state['rooms'][$roomId] = $room;
+            $state['invites'][$inviteId]['roomId'] = $roomId;
+            foreach ($state['invites'] as &$pending) {
+                if (($pending['status'] ?? '') === 'pending' && $pending['fromId'] === $invite['fromId'] && $pending['roomId'] === null && (int)$pending['targetHumans'] === (int)$invite['targetHumans']) {
+                    $pending['roomId'] = $roomId;
+                }
+            }
+            unset($pending);
+        } else {
+            $roomId = $invite['roomId'];
+            $room = $state['rooms'][$roomId] ?? null;
+            if (!$room || $room['status'] !== 'waiting') throw new DomainException('A sala já foi iniciada ou encerrada.');
+            if (count($room['humanMembers']) >= (int)$room['targetHumans']) throw new DomainException('A sala já está completa.');
+            $room['humanMembers'][] = $member;
+            $state['rooms'][$roomId] = $room;
+        }
+        $state['invites'][$inviteId]['status'] = 'accepted';
+        $state['players'][$playerId]['screen'] = 'waiting';
+        $state['players'][$invite['fromId']]['screen'] = 'waiting';
+        $room = $state['rooms'][$roomId];
+        if (count($room['humanMembers']) >= (int)$room['targetHumans']) {
+            GameService::begin($state['rooms'][$roomId]);
+            foreach ($room['humanMembers'] as $roomMember) $state['players'][$roomMember['id']]['screen'] = 'game';
+            foreach ($state['invites'] as &$pending) {
+                if (($pending['status'] ?? '') === 'pending' && ($pending['roomId'] ?? null) === $roomId) $pending['status'] = 'cancelled';
+            }
+            unset($pending);
+            GameService::advance($state['rooms'][$roomId], $state);
+        }
+        return ['accepted' => true, 'roomId' => $roomId];
+    }
+
+    public static function startWaitingRoom(array &$state, string $playerId): void
+    {
+        $room = self::activeRoom($state, $playerId);
+        if (!$room || $room['status'] !== 'waiting' || !self::isMember($room, $playerId)) throw new DomainException('Você não tem uma sala aguardando início.');
+        if (count($room['humanMembers']) < 2) throw new DomainException('São necessários pelo menos dois jogadores.');
+        GameService::begin($state['rooms'][$room['id']]);
+        foreach ($room['humanMembers'] as $member) $state['players'][$member['id']]['screen'] = 'game';
+        foreach ($state['invites'] as &$invite) {
+            if (($invite['status'] ?? '') === 'pending' && ($invite['roomId'] ?? null) === $room['id']) $invite['status'] = 'cancelled';
+        }
+        unset($invite);
+        GameService::advance($state['rooms'][$room['id']], $state);
+    }
+
+    public static function play(array &$state, string $playerId, string $tileKey, string $side): void
+    {
+        $room = self::activeRoom($state, $playerId);
+        if (!$room || $room['status'] !== 'playing') throw new DomainException('Não há uma partida em andamento.');
+        $seat = self::humanSeat($room, $playerId);
+        if ($seat === null) throw new DomainException('Esse assento não pertence à sua sessão.');
+        if ($room['round']['currentSeat'] !== $seat) throw new DomainException('Ainda não é a sua vez.');
+        GameService::humanPlay($state['rooms'][$room['id']], $seat, $tileKey, $side, $state);
+    }
+
+    public static function pass(array &$state, string $playerId): void
+    {
+        $room = self::activeRoom($state, $playerId);
+        if (!$room || $room['status'] !== 'playing') throw new DomainException('Não há uma partida em andamento.');
+        $seat = self::humanSeat($room, $playerId);
+        if ($seat === null || $room['round']['currentSeat'] !== $seat) throw new DomainException('Ainda não é a sua vez.');
+        GameService::humanPass($state['rooms'][$room['id']], $seat, $state);
+    }
+
+    public static function dismissRoom(array &$state, string $playerId): void
+    {
+        $room = self::activeRoom($state, $playerId);
+        if (!$room) return;
+        if ($room['status'] !== 'finished' && $room['status'] !== 'waiting') throw new DomainException('A partida precisa terminar antes de voltar ao lobby.');
+        if ($room['status'] === 'waiting') {
+            $state['rooms'][$room['id']]['humanMembers'] = array_values(array_filter(
+                $room['humanMembers'], static fn(array $member): bool => $member['id'] !== $playerId
+            ));
+            foreach ($state['invites'] as &$invite) {
+                if (($invite['status'] ?? '') === 'pending' && ($invite['roomId'] ?? null) === $room['id']) $invite['status'] = 'cancelled';
+            }
+            unset($invite);
+            if (!$state['rooms'][$room['id']]['humanMembers']) unset($state['rooms'][$room['id']]);
+            elseif ($room['ownerId'] === $playerId) $state['rooms'][$room['id']]['ownerId'] = $state['rooms'][$room['id']]['humanMembers'][0]['id'];
+        } else {
+            $state['rooms'][$room['id']]['closedFor'] ??= [];
+            $state['rooms'][$room['id']]['closedFor'][] = $playerId;
+        }
+        $state['players'][$playerId]['screen'] = 'lobby';
+    }
+
+    public static function currentState(array &$state, string $playerId): array
+    {
+        self::requirePlayer($state, $playerId);
+        if (time() - (int)($state['players'][$playerId]['lastSeen'] ?? 0) >= 5) {
+            $state['players'][$playerId]['lastSeen'] = time();
+        }
+        foreach ($state['invites'] as &$invite) {
+            if (($invite['status'] ?? '') === 'pending' && (int)$invite['createdAt'] + 180 < time()) $invite['status'] = 'expired';
+        }
+        unset($invite);
+        foreach ($state['rooms'] as &$room) {
+            if (in_array($room['status'], ['playing', 'intermission'], true)) GameService::advance($room, $state);
+        }
+        unset($room);
+
+        $room = self::activeRoom($state, $playerId);
+        foreach ($state['invites'] as &$pending) {
+            if (($pending['status'] ?? '') !== 'pending' || !$room) continue;
+            if ($pending['toId'] === $playerId || ($pending['fromId'] === $playerId && ($pending['roomId'] ?? null) !== $room['id'])) {
+                $pending['status'] = 'cancelled';
+            }
+        }
+        unset($pending);
+        $incoming = [];
+        $outgoing = [];
+        foreach ($state['invites'] as $invite) {
+            if (($invite['status'] ?? '') !== 'pending' || (int)$invite['createdAt'] + 180 < time()) continue;
+            if ($invite['toId'] === $playerId) {
+                $sender = $state['players'][$invite['fromId']] ?? null;
+                $incoming[] = ['id' => $invite['id'], 'fromName' => $sender['name'] ?? 'Jogador', 'targetHumans' => $invite['targetHumans'], 'createdAt' => $invite['createdAt']];
+            }
+            if ($invite['fromId'] === $playerId) {
+                $target = $state['players'][$invite['toId']] ?? null;
+                $outgoing[] = ['id' => $invite['id'], 'toName' => $target['name'] ?? 'Jogador', 'status' => 'pending'];
+            }
+        }
+
+        $unavailable = [];
+        $pendingTargets = [];
+        foreach ($state['invites'] as $pending) {
+            if (($pending['status'] ?? '') === 'pending' && $pending['fromId'] === $playerId && (int)$pending['createdAt'] + 180 > time()) {
+                $pendingTargets[$pending['toId']] = true;
+            }
+        }
+        foreach ($state['rooms'] as $candidate) {
+            if (!in_array($candidate['status'], ['waiting', 'playing', 'intermission', 'finished'], true)) continue;
+            foreach ($candidate['humanMembers'] as $member) {
+                if (($candidate['status'] !== 'finished' || !in_array($member['id'], $candidate['closedFor'] ?? [], true))) $unavailable[$member['id']] = true;
+            }
+        }
+        $available = [];
+        foreach ($state['players'] as $id => $player) {
+            if ($id === $playerId || isset($unavailable[$id]) || isset($pendingTargets[$id]) || time() - (int)($player['lastSeen'] ?? 0) > 18) continue;
+            $available[] = ['id' => $id, 'name' => $player['name'], 'stats' => $player['stats']];
+        }
+        usort($available, static fn(array $a, array $b): int => strcasecmp($a['name'], $b['name']));
+
+        return [
+            'player' => self::publicPlayer($state['players'][$playerId]),
+            'screen' => $room ? ($room['status'] === 'waiting' ? 'waiting' : ($room['status'] === 'finished' ? 'finished' : 'game')) : ($state['players'][$playerId]['screen'] ?? 'home'),
+            'room' => $room ? self::publicRoom($room, $playerId, $state) : null,
+            'availablePlayers' => $available,
+            'incomingInvites' => $incoming,
+            'outgoingInvites' => $outgoing,
+            'ranking' => array_slice($state['ranking'], 0, 10),
+            'recentResults' => array_slice($state['results'], 0, 8),
+        ];
+    }
+
+    private static function publicRoom(array $room, string $playerId, array $state): array
+    {
+        $seats = [];
+        $meSeat = self::humanSeat($room, $playerId);
+        foreach ($room['players'] as $seat => $player) {
+            $person = $player['type'] === 'human' ? ($state['players'][$player['id']] ?? null) : null;
+            $seats[] = [
+                'seat' => $seat,
+                'name' => $person['name'] ?? $player['name'],
+                'type' => $player['type'],
+                'team' => $seat % 2,
+                'online' => $player['type'] === 'bot' || ($person && time() - (int)($person['lastSeen'] ?? 0) <= 18),
+                'handCount' => $room['round']['hands'][$seat] ? count($room['round']['hands'][$seat]) : 0,
+                'isYou' => $player['type'] === 'human' && $player['id'] === $playerId,
+                'isTurn' => $room['status'] === 'playing' && $room['round']['currentSeat'] === $seat,
+            ];
+        }
+        if ($room['status'] === 'waiting') {
+            $seats = [];
+            foreach (range(0, 3) as $seat) {
+                $member = $room['humanMembers'][$seat] ?? null;
+                $person = $member ? ($state['players'][$member['id']] ?? null) : null;
+                $seats[] = [
+                    'seat' => $seat,
+                    'name' => $member['name'] ?? 'Aguardando jogador',
+                    'type' => $member ? 'human' : 'open',
+                    'team' => $seat % 2,
+                    'online' => $member && $person ? time() - (int)($person['lastSeen'] ?? 0) <= 18 : false,
+                    'handCount' => 0,
+                    'isYou' => $member && $member['id'] === $playerId,
+                    'isTurn' => false,
+                ];
+            }
+        }
+        $public = [
+            'id' => $room['id'], 'mode' => $room['mode'], 'status' => $room['status'],
+            'score' => $room['score'], 'targetScore' => $room['targetScore'],
+            'targetHumans' => $room['targetHumans'], 'humanCount' => count($room['humanMembers']),
+            'ownerId' => $room['ownerId'], 'seats' => $seats, 'mySeat' => $meSeat,
+            'winnerTeam' => $room['winnerTeam'], 'finishedAt' => $room['finishedAt'],
+        ];
+        if ($room['status'] === 'waiting') {
+            $public['canStartWithBots'] = count($room['humanMembers']) >= 2;
+            $public['openSeats'] = max(0, (int)$room['targetHumans'] - count($room['humanMembers']));
+            return $public;
+        }
+        $round = $room['round'];
+        $myTurn = $meSeat !== null && $round['currentSeat'] === $meSeat && $room['status'] === 'playing';
+        $legal = $myTurn ? DominoRules::legalOptions($round, $meSeat) : [];
+        $public['roundNumber'] = $round['number'];
+        $public['currentSeat'] = $round['currentSeat'];
+        $public['leftEnd'] = $round['leftEnd'];
+        $public['rightEnd'] = $round['rightEnd'];
+        $public['dormeCount'] = count($round['dorme']);
+        $public['ownHand'] = $meSeat === null ? [] : $round['hands'][$meSeat];
+        $public['legalOptions'] = $legal;
+        $public['canPass'] = $myTurn && !$legal;
+        $public['board'] = array_map(static fn(array $entry): array => [
+            'tile' => $entry['tile'], 'oriented' => $entry['oriented'], 'side' => $entry['side'],
+            'seat' => $entry['seat'], 'name' => $room['players'][$entry['seat']]['name'],
+        ], $round['board']);
+        $public['events'] = array_map(static function (array $event) use ($room): array {
+            if (($event['type'] ?? '') === 'play') {
+                return ['type' => 'play', 'seat' => $event['seat'], 'name' => $room['players'][$event['seat']]['name'], 'tile' => $event['tile'], 'side' => $event['side']];
+            }
+            if (($event['type'] ?? '') === 'pass') return ['type' => 'pass', 'seat' => $event['seat'], 'name' => $room['players'][$event['seat']]['name']];
+            return ['type' => 'round_end', 'result' => $event['result']];
+        }, array_slice($round['events'], -10));
+        $public['roundResult'] = $round['roundResult'];
+        $public['winnerTeam'] = $room['winnerTeam'];
+        if ($room['status'] === 'intermission') $public['nextRoundIn'] = max(0, $room['nextRoundAt'] - time());
+        if ($room['status'] === 'finished') $public['finalScore'] = $room['score'];
+        return $public;
+    }
+
+    private static function publicPlayer(array $player): array
+    {
+        return ['id' => $player['id'], 'name' => $player['name'], 'stats' => $player['stats'] ?? []];
+    }
+
+    private static function requirePlayer(array $state, string $playerId): void
+    {
+        if (!isset($state['players'][$playerId])) throw new DomainException('Informe seu nome para entrar.');
+    }
+
+    private static function requireFreePlayer(array $state, string $playerId): void
+    {
+        self::requirePlayer($state, $playerId);
+        if (self::activeRoom($state, $playerId)) throw new DomainException('Você já está em uma sala.');
+    }
+
+    private static function activeRoom(array $state, string $playerId): ?array
+    {
+        $matches = [];
+        foreach ($state['rooms'] as $room) {
+            if (!in_array($room['status'], ['waiting', 'playing', 'intermission', 'finished'], true)) continue;
+            if ($room['status'] === 'finished' && in_array($playerId, $room['closedFor'] ?? [], true)) continue;
+            foreach ($room['humanMembers'] as $member) {
+                if ($member['id'] === $playerId) $matches[] = $room;
+            }
+        }
+        usort($matches, static fn(array $a, array $b): int => ($b['createdAt'] ?? 0) <=> ($a['createdAt'] ?? 0));
+        return $matches[0] ?? null;
+    }
+
+    private static function humanSeat(array $room, string $playerId): ?int
+    {
+        foreach ($room['players'] as $seat => $player) {
+            if ($player['type'] === 'human' && $player['id'] === $playerId) return $seat;
+        }
+        foreach ($room['humanMembers'] as $seat => $member) {
+            if ($member['id'] === $playerId) return $seat;
+        }
+        return null;
+    }
+
+    private static function isMember(array $room, string $playerId): bool
+    {
+        foreach ($room['humanMembers'] as $member) if ($member['id'] === $playerId) return true;
+        return false;
+    }
+
+    private static function targetScore(int $score): int
+    {
+        if ($score < 1 || $score > 30) throw new DomainException('A pontuação para vencer deve ficar entre 1 e 30.');
+        return $score;
+    }
+
+    private static function refreshRanking(array &$state): void
+    {
+        $ranking = [];
+        foreach ($state['players'] as $player) {
+            $stats = $player['stats'] ?? [];
+            $ranking[] = [
+                'id' => $player['id'], 'name' => $player['name'],
+                'matches' => (int)($stats['matches'] ?? 0), 'wins' => (int)($stats['wins'] ?? 0),
+                'losses' => (int)($stats['losses'] ?? 0), 'draws' => (int)($stats['draws'] ?? 0),
+                'points' => (int)($stats['points'] ?? 0),
+            ];
+        }
+        usort($ranking, static fn(array $a, array $b): int => ($b['wins'] <=> $a['wins']) ?: ($b['points'] <=> $a['points']) ?: ($a['matches'] <=> $b['matches']) ?: strcasecmp($a['name'], $b['name']));
+        $state['ranking'] = $ranking;
+    }
+}

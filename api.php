@@ -1,0 +1,116 @@
+<?php
+declare(strict_types=1);
+
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: same-origin');
+header('X-Frame-Options: DENY');
+header("Content-Security-Policy: default-src 'none'; base-uri 'none'; frame-ancestors 'none'");
+
+session_set_cookie_params([
+    'lifetime' => 60 * 60 * 24 * 7,
+    'path' => '/',
+    'secure' => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+    'httponly' => true,
+    'samesite' => 'Lax',
+]);
+ini_set('session.use_strict_mode', '1');
+ini_set('session.use_only_cookies', '1');
+session_start();
+if (!isset($_SESSION['domino_csrf'])) $_SESSION['domino_csrf'] = bin2hex(random_bytes(32));
+require_once __DIR__ . '/app/bootstrap.php';
+
+try {
+    $database = domino_database();
+    if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+        $action = $_GET['action'] ?? '';
+        if ($action !== 'bootstrap') domino_http_error(404, 'Ação não encontrada.');
+        $playerId = domino_player_id();
+        $data = null;
+        if ($playerId) {
+            $data = $database->transaction(function (array &$state) use ($playerId): array {
+                if (!isset($state['players'][$playerId])) return ['player' => null, 'screen' => 'home'];
+                return LobbyService::currentState($state, $playerId);
+            });
+            if (!$data['player']) unset($_SESSION['domino_player_id']);
+        }
+        echo json_encode(['ok' => true, 'csrf' => $_SESSION['domino_csrf'], 'state' => $data], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        exit;
+    }
+
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') domino_http_error(405, 'Método não permitido.');
+    $csrf = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
+    if (!is_string($csrf) || !hash_equals($_SESSION['domino_csrf'], $csrf)) domino_http_error(403, 'Sessão expirada. Atualize a página e tente novamente.');
+    $raw = file_get_contents('php://input');
+    if ($raw === false || strlen($raw) > 12000) domino_http_error(413, 'Requisição inválida.');
+    $payload = json_decode($raw, true);
+    if (!is_array($payload)) domino_http_error(400, 'Envie os dados em JSON válido.');
+    $action = $payload['action'] ?? '';
+    if (!is_string($action)) domino_http_error(400, 'Ação inválida.');
+    $playerId = domino_player_id();
+
+    if ($action === 'join') {
+        if (!isset($payload['name']) || !is_string($payload['name'])) domino_http_error(422, 'Digite seu nome com texto.');
+        $name = domino_name($payload['name']);
+        if ($name === '') domino_http_error(422, 'Digite um nome com pelo menos um caractere.');
+        if (!$playerId) {
+            session_regenerate_id(true);
+            $playerId = bin2hex(random_bytes(16));
+            $_SESSION['domino_player_id'] = $playerId;
+        }
+        $player = $database->transaction(fn(array &$state): array => LobbyService::register($state, $playerId, $name));
+        echo json_encode(['ok' => true, 'player' => $player], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        exit;
+    }
+    if (!$playerId) domino_http_error(401, 'Informe seu nome para entrar.');
+
+    $result = $database->transaction(function (array &$state) use ($action, $payload, $playerId): array {
+        if (!isset($state['players'][$playerId])) throw new DomainException('Sessão não encontrada. Entre novamente com seu nome.');
+        switch ($action) {
+            case 'state':
+                return LobbyService::currentState($state, $playerId);
+            case 'open_lobby':
+                LobbyService::openLobby($state, $playerId);
+                return LobbyService::currentState($state, $playerId);
+            case 'home':
+                LobbyService::openHome($state, $playerId);
+                return LobbyService::currentState($state, $playerId);
+            case 'start_solo':
+                $room = LobbyService::startSolo($state, $playerId, domino_integer($payload['targetScore'] ?? 6));
+                return array_merge($room, ['state' => LobbyService::currentState($state, $playerId)]);
+            case 'invite':
+                if (!isset($payload['toId']) || !is_string($payload['toId'])) throw new DomainException('Escolha um jogador para convidar.');
+                $invite = LobbyService::invite($state, $playerId, $payload['toId'], domino_integer($payload['targetHumans'] ?? 2), domino_integer($payload['targetScore'] ?? 6));
+                return array_merge($invite, ['state' => LobbyService::currentState($state, $playerId)]);
+            case 'answer_invite':
+                if (!isset($payload['inviteId'], $payload['accept']) || !is_string($payload['inviteId']) || !is_bool($payload['accept'])) throw new DomainException('Resposta de convite inválida.');
+                $answer = LobbyService::answerInvite($state, $playerId, $payload['inviteId'], $payload['accept']);
+                return array_merge($answer, ['state' => LobbyService::currentState($state, $playerId)]);
+            case 'start_room':
+                LobbyService::startWaitingRoom($state, $playerId);
+                return LobbyService::currentState($state, $playerId);
+            case 'play':
+                if (!isset($payload['side']) || !is_string($payload['side'])) throw new DomainException('Escolha uma ponta válida da mesa.');
+                $side = $payload['side'];
+                if (!in_array($side, ['left', 'right'], true)) throw new DomainException('Escolha uma ponta válida da mesa.');
+                if (!isset($payload['tileKey']) || !is_string($payload['tileKey']) || !preg_match('/^[0-6]-[0-6]$/', $payload['tileKey'])) throw new DomainException('Pedra inválida.');
+                LobbyService::play($state, $playerId, $payload['tileKey'], $side);
+                return LobbyService::currentState($state, $playerId);
+            case 'pass':
+                LobbyService::pass($state, $playerId);
+                return LobbyService::currentState($state, $playerId);
+            case 'leave_room':
+                LobbyService::dismissRoom($state, $playerId);
+                return LobbyService::currentState($state, $playerId);
+            default:
+                throw new DomainException('Ação não encontrada.');
+        }
+    });
+    echo json_encode(['ok' => true, 'state' => $result], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+} catch (DomainException $error) {
+    domino_http_error(400, $error->getMessage());
+} catch (Throwable $error) {
+    error_log('[domino] ' . $error->getMessage());
+    domino_http_error(500, 'Ocorreu um erro ao processar a partida. Tente novamente.');
+}

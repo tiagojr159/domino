@@ -1,0 +1,40 @@
+<?php
+header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: same-origin');
+header('X-Frame-Options: DENY');
+header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+?>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b2b25">
+  <meta name="description" content="Jogue dominó em duplas, contra bots ou com seus amigos.">
+  <title>Dominó da Mesa</title>
+  <link rel="stylesheet" href="assets/style.css?v=1">
+  <script src="assets/app.js?v=1" defer></script>
+</head>
+<body>
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Dominó da Mesa, início">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><b></b></span>
+        <span><strong>Dominó</strong><small>DA MESA</small></span>
+      </a>
+      <div class="top-actions">
+        <div id="connection" class="connection"><span></span> Conectando</div>
+        <button id="sound-toggle" class="icon-button" type="button" aria-label="Ativar ou desativar sons" title="Som ligado">♫</button>
+      </div>
+    </header>
+    <main id="app" aria-live="polite">
+      <div class="loading-card"><span class="spinner"></span><p>Preparando a mesa...</p></div>
+    </main>
+    <footer class="site-footer"><span>Dominó da Mesa</span><span>Uma partida boa começa com calma.</span></footer>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="assertive"></div>
+</body>
+</html>
