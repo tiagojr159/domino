@@ -279,6 +279,11 @@ final class LobbyService
     {
         $seats = [];
         $meSeat = self::humanSeat($room, $playerId);
+        $currentSeat = (int)($room['round']['currentSeat'] ?? -1);
+        $thinkingSeat = $room['status'] === 'playing'
+            && (int)($room['botTurnSeat'] ?? -2) === $currentSeat
+            && isset($room['botTurnAt']) ? $currentSeat : null;
+        $thinkDeadline = $thinkingSeat === null ? null : (int)round((float)$room['botTurnAt'] * 1000);
         foreach ($room['players'] as $seat => $player) {
             $person = $player['type'] === 'human' ? ($state['players'][$player['id']] ?? null) : null;
             $seats[] = [
@@ -290,6 +295,8 @@ final class LobbyService
                 'handCount' => $room['round']['hands'][$seat] ? count($room['round']['hands'][$seat]) : 0,
                 'isYou' => $player['type'] === 'human' && $player['id'] === $playerId,
                 'isTurn' => $room['status'] === 'playing' && $room['round']['currentSeat'] === $seat,
+                'isThinking' => $seat === $thinkingSeat,
+                'thinkDeadline' => $seat === $thinkingSeat ? $thinkDeadline : null,
             ];
         }
         if ($room['status'] === 'waiting') {

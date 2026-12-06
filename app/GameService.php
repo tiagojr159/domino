@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 final class GameService
 {
+    private const BOT_THINK_SECONDS = 10;
+
     public static function create(array $humanMembers, string $mode, int $targetScore, int $targetHumans = 1): array
     {
         $players = [];
@@ -53,38 +55,56 @@ final class GameService
             $room['round'] = DominoGame::newRound($room['players'], $room['round']['number'] + 1);
             $room['status'] = 'playing';
             $room['nextRoundAt'] = null;
+            unset($room['botTurnSeat'], $room['botTurnAt']);
         }
-        if ($room['status'] !== 'playing') return;
-
-        for ($moves = 0; $moves < 8 && $room['status'] === 'playing'; $moves++) {
-            $seat = $room['round']['currentSeat'];
-            $participant = $room['players'][$seat];
-            $isBot = $participant['type'] === 'bot';
-            if (!$isBot) {
-                $person = $state['players'][$participant['id']] ?? null;
-                $isBot = !$person || (time() - (int)($person['lastSeen'] ?? 0)) > 45;
-            }
-            if (!$isBot) break;
-
-            $round = $room['round'];
-            $choice = BotAI::choose([
-                'seat' => $seat,
-                'hand' => $round['hands'][$seat],
-                'legalOptions' => DominoRules::legalOptions($round, $seat),
-                'leftEnd' => $round['leftEnd'],
-                'rightEnd' => $round['rightEnd'],
-                'board' => $round['board'],
-                'passHistory' => $round['passHistory'],
-                'events' => $round['events'],
-            ]);
-            if ($choice === null) {
-                $result = DominoGame::pass($room['round'], $seat);
-                if ($result !== null) self::roundFinished($room, $result, $state);
-            } else {
-                $result = DominoGame::play($room['round'], $seat, $choice['tileKey'], $choice['side']);
-                if (array_key_exists('winnerTeam', $result)) self::roundFinished($room, $result, $state);
-            }
+        if ($room['status'] !== 'playing') {
+            unset($room['botTurnSeat'], $room['botTurnAt']);
+            return;
         }
+
+        $seat = self::ensureBotTurnTimer($room, $state);
+        if ($seat === null || (float)$room['botTurnAt'] > microtime(true)) return;
+
+        unset($room['botTurnSeat'], $room['botTurnAt']);
+        $round = $room['round'];
+        $choice = BotAI::choose([
+            'seat' => $seat,
+            'hand' => $round['hands'][$seat],
+            'legalOptions' => DominoRules::legalOptions($round, $seat),
+            'leftEnd' => $round['leftEnd'],
+            'rightEnd' => $round['rightEnd'],
+            'board' => $round['board'],
+            'passHistory' => $round['passHistory'],
+            'events' => $round['events'],
+        ]);
+        if ($choice === null) {
+            $result = DominoGame::pass($room['round'], $seat);
+            if ($result !== null) self::roundFinished($room, $result, $state);
+        } else {
+            $result = DominoGame::play($room['round'], $seat, $choice['tileKey'], $choice['side']);
+            if (array_key_exists('winnerTeam', $result)) self::roundFinished($room, $result, $state);
+        }
+        if ($room['status'] === 'playing') self::ensureBotTurnTimer($room, $state);
+    }
+
+    private static function ensureBotTurnTimer(array &$room, array $state): ?int
+    {
+        $seat = (int)$room['round']['currentSeat'];
+        $participant = $room['players'][$seat];
+        $isAutomated = $participant['type'] === 'bot';
+        if (!$isAutomated) {
+            $person = $state['players'][$participant['id']] ?? null;
+            $isAutomated = !$person || (time() - (int)($person['lastSeen'] ?? 0)) > 45;
+        }
+        if (!$isAutomated) {
+            unset($room['botTurnSeat'], $room['botTurnAt']);
+            return null;
+        }
+        if (($room['botTurnSeat'] ?? null) !== $seat || !isset($room['botTurnAt'])) {
+            $room['botTurnSeat'] = $seat;
+            $room['botTurnAt'] = microtime(true) + self::BOT_THINK_SECONDS;
+        }
+        return $seat;
     }
 
     public static function humanPlay(array &$room, int $seat, string $tileKey, string $side, array &$state): void

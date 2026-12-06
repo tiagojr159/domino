@@ -66,3 +66,81 @@
  .hand .pip{width:5px;height:5px}
  .hand-area{padding:11px 9px 9px}
 }
+
+/* Larger, easier to read dominoes on phones. The hand remains touch-scrollable without a visible scrollbar. */
+@media(max-width:560px){
+ .hand{justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;min-height:144px;padding:12px 8px 18px;gap:11px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;touch-action:pan-x;scroll-snap-type:x proximity}
+ .hand::-webkit-scrollbar,.board-pieces::-webkit-scrollbar{display:none;width:0;height:0}
+ .hand .domino{width:64px;height:116px;padding:4px;flex:0 0 64px;flex-direction:column;border-radius:9px;scroll-snap-align:start}
+ .hand .domino-half{width:100%;min-height:0}
+ .hand .domino-half+.domino-half{border-left:0;border-top:1px solid #9ba294}
+ .hand .pip{width:6px;height:6px}
+ .board-pieces{scrollbar-width:none;-webkit-overflow-scrolling:touch}
+ .board-row{gap:4px;min-height:24px}
+ .board-domino .domino{width:36px;height:25px;padding:2px}
+ .board-domino .pip{width:3.5px;height:3.5px}
+ .board-domino .domino.double-domino{width:24px;height:36px}
+ .hand-area{padding:12px 9px 9px}
+}
+
+/* On phones, lay the played tiles as a connected grid snake instead of detached wrapped rows. */
+@media(max-width:560px){
+ .board-zone{align-items:stretch;justify-content:flex-start}
+ .board-pieces.mobile-chain{position:relative;display:block;flex:1;min-height:0;align-self:stretch;overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+ .board-pieces.mobile-chain .board-canvas{position:relative;min-width:100%;min-height:100%}
+ .board-pieces.mobile-chain .board-domino{position:absolute;display:block;width:38px;height:19px;align-self:auto;animation:none;filter:drop-shadow(0 2px 2px #06291d6b)}
+ .board-pieces.mobile-chain .board-domino .domino{position:absolute;left:50%;top:50%;width:38px!important;height:19px!important;padding:1px;border-radius:4px;flex-direction:row;transform:translate(-50%,-50%)}
+ .board-pieces.mobile-chain .board-domino .domino.double-domino{width:38px!important;height:19px!important;flex-direction:row}
+ .board-pieces.mobile-chain .board-domino .pip{width:4.5px;height:4.5px}
+ .board-pieces.mobile-chain .board-domino.reverse .domino{transform:translate(-50%,-50%) rotate(180deg)}
+ .board-pieces.mobile-chain .board-domino.vertical{width:19px;height:38px}
+ .board-pieces.mobile-chain .board-domino.vertical .domino{transform:translate(-50%,-50%) rotate(90deg)}
+ .board-pieces.mobile-chain .board-domino.vertical .domino.double-domino{flex-direction:row}
+ .board-pieces.mobile-chain .board-domino.arriving .domino{animation:none}
+}
+
+.bot-thinking{color:var(--lime)!important;font-weight:700;font-variant-numeric:tabular-nums}
+.bot-countdown{display:inline-block;min-width:1.2em;text-align:center}
+@media(max-width:560px){.game-table>.table-seat.bot-seat .seat-label small.bot-thinking{font-size:8px}}
+.toast.toast-success{border-color:#b8e2a766;background:#0d4538ef;color:#e6f5df}
+
+/* Remaining tiles are shown as neutral bars; the active bot's bars light up. */
+.table-seat .mini-backs{display:flex;align-items:center;justify-content:center;gap:2px;min-width:0;overflow:visible}
+.table-seat .mini-back{width:9px;height:6px;margin:0;border:1px solid #87928d;border-radius:2px;background:#74817b;box-shadow:none}
+.table-seat.left .mini-backs,.table-seat.right .mini-backs{flex-direction:column;gap:2px}
+.table-seat.left .mini-back,.table-seat.right .mini-back{width:20px;height:5px}
+.table-seat.thinking .mini-back{border-color:#d8efa3;background:linear-gradient(135deg,#d6ec9d,#8dca82);box-shadow:0 0 8px #cae99599}
+@media(max-width:560px){
+ .game-table>.table-seat.bot-seat .mini-backs{display:flex;flex-direction:row;gap:2px}
+ .game-table>.table-seat.bot-seat .mini-back,.game-table>.table-seat.you-seat .mini-back{width:7px;height:5px}
+ .game-table>.table-seat.you-seat .mini-backs{flex-direction:row;gap:2px}
+}
+
+/* Keep the active seat visible on mobile so its name, thinking label and tile bars can be read. */
+@media(max-width:560px){
+ .game-table>.table-seat.bot-seat .seat-badge,.game-table>.table-seat.thinking .seat-badge{display:flex!important}
+ .game-table>.table-seat.bot-seat .mini-backs,.game-table>.table-seat.thinking .mini-backs{display:flex!important}
+ .game-table>.table-seat.thinking .seat-label{display:block!important}
+ .game-table>.table-seat.thinking .seat-label strong{max-width:80px;font-size:9px}
+ .game-table>.table-seat.thinking .seat-label small.bot-thinking{font-size:8px!important}
+}
+
+@media(max-width:560px){
+ .game-table>.table-seat.bot-seat:not(.thinking){display:none!important}
+ .game-table>.table-seat.bot-seat.thinking{display:flex!important}
+}
+
+/* Persistent edge counters remain visible even when inactive bot badges are hidden. */
+.table-hand-counts{display:none}
+@media(max-width:560px){
+ .game-table .seat-badge .mini-backs{display:none!important}
+ .game-table .table-hand-counts{position:absolute;z-index:4;inset:0;display:block;pointer-events:none;overflow:visible}
+ .table-count-marker{position:absolute;display:flex;align-items:center;justify-content:center;gap:3px}
+ .table-count-marker.top{top:6px;left:50%;transform:translateX(-50%)}
+ .table-count-marker.bottom{bottom:5px;left:50%;transform:translateX(-50%)}
+ .table-count-marker.left{left:3px;top:44%;transform:translateY(-50%);flex-direction:column}
+ .table-count-marker.right{right:3px;top:44%;transform:translateY(-50%);flex-direction:column}
+ .table-count-marker .count-rect{display:block;width:7px;height:13px;border:1px solid #a0aaa5;border-radius:1px;background:#727d77;box-shadow:none}
+ .table-count-marker.left .count-rect,.table-count-marker.right .count-rect{width:20px;height:6px}
+ .table-count-marker.active .count-rect{border-color:#d8efa3;background:linear-gradient(135deg,#d6ec9d,#8dca82);box-shadow:0 0 8px #cae99599}
+}
