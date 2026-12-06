@@ -36,3 +36,33 @@
 .toast.show{animation:toast-arrive .3s cubic-bezier(.18,.8,.25,1.2)}
 @keyframes toast-arrive{from{opacity:0;transform:translate(-50%,16px) scale(.97)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
 @media(prefers-reduced-motion:reduce){#app.screen-enter .screen,.ambient-one,.ambient-two,.tile-hand.legal:not(.selected),.seat-badge.current,.turn-chip .presence-dot.online,.connection.online span,.game-table:after,.score-pop,.toast.show{animation:none!important}.button:before{display:none}.entry-panel:hover,.seat-card:hover{transform:none}}
+
+/* Mobile game layout: keep the bots together below the board and enlarge hand tiles vertically. */
+@media(max-width:560px){
+ .game-screen{display:flex;flex-direction:column}
+ .game-topline{order:0}.game-statusbar{order:1}
+ .game-table{order:2;display:flex;flex-direction:column;min-height:0;padding:8px}
+ .game-table>.table-seat{display:none}
+ .game-table>.table-seat.center{display:flex;order:0;flex:1;min-height:190px;width:100%}
+ .game-table>.table-seat.you-seat{display:flex;order:1;width:100%;min-height:58px;padding-top:4px}
+ .game-table>.table-seat.you-seat .seat-badge{flex-direction:row;min-width:min(210px,100%)}
+ .game-table>.table-seat:not(.you-seat):not(.center){display:flex;order:2;min-height:0;padding:0}
+ .game-table>.table-seat:not(.you-seat):not(.center) .seat-badge{display:none}
+ .game-table>.table-seat:not(.you-seat):not(.center) .hand-rack{display:none}
+ .hand-area{order:3}
+ .game-bottom{order:4}
+ .game-table{position:relative}
+ .game-table>.table-seat.top,.game-table>.table-seat.left,.game-table>.table-seat.right{display:none}
+ .game-table>.table-seat.bot-seat{display:flex;order:2}
+ .game-table>.table-seat.bot-seat .seat-badge{display:flex;flex-direction:column;padding:4px 7px;gap:2px}
+ .game-table>.table-seat.bot-seat .seat-label strong{max-width:52px;font-size:8px}
+ .game-table>.table-seat.bot-seat .seat-label small{font-size:7px;margin:0}
+ .game-table>.table-seat.bot-seat .avatar{width:20px;height:20px;font-size:8px}
+ .game-table>.table-seat.bot-seat .mini-backs{display:none}
+ .hand{justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;min-height:128px;padding:12px 5px 16px;gap:9px}
+ .hand .domino{width:49px;height:88px;padding:3px;flex:none;flex-direction:column;border-radius:8px}
+ .hand .domino-half{width:100%;min-height:0}
+ .hand .domino-half+.domino-half{border-left:0;border-top:1px solid #9ba294}
+ .hand .pip{width:5px;height:5px}
+ .hand-area{padding:11px 9px 9px}
+}
