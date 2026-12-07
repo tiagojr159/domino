@@ -901,11 +901,11 @@
             ],
             "leftEnd": 6,
             "rightEnd": 2,
-            "currentSeat": 3,
+            "currentSeat": 0,
             "openingSeat": 2,
             "openingTileKey": null,
             "openingAnyTile": true,
-            "passStreak": 1,
+            "passStreak": 2,
             "passHistory": [
                 {
                     "seat": 2,
@@ -914,6 +914,11 @@
                 },
                 {
                     "seat": 2,
+                    "left": 6,
+                    "right": 2
+                },
+                {
+                    "seat": 3,
                     "left": 6,
                     "right": 2
                 }
@@ -1049,6 +1054,11 @@
                     "type": "pass",
                     "seat": 2,
                     "at": 1796660625
+                },
+                {
+                    "type": "pass",
+                    "seat": 3,
+                    "at": 1796660630
                 }
             ],
             "status": "playing",
@@ -1059,7 +1069,7 @@
         "winnerTeam": null,
         "finishedAt": null,
         "roundEndedAt": 1796660474,
-        "botTurnSeat": 3,
-        "botTurnAt": 1796660630.036875
+        "botTurnSeat": 0,
+        "botTurnAt": 1796660660.242991
     }
 }
