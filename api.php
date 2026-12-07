@@ -43,7 +43,7 @@ try {
     $csrf = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
     if (!is_string($csrf) || !hash_equals($_SESSION['domino_csrf'], $csrf)) domino_http_error(403, 'Sessão expirada. Atualize a página e tente novamente.');
     $raw = file_get_contents('php://input');
-    if ($raw === false || strlen($raw) > 12000) domino_http_error(413, 'Requisição inválida.');
+    if ($raw === false || strlen($raw) > 64000) domino_http_error(413, 'Requisição inválida.');
     $payload = json_decode($raw, true);
     if (!is_array($payload)) domino_http_error(400, 'Envie os dados em JSON válido.');
     $action = $payload['action'] ?? '';
@@ -69,7 +69,7 @@ try {
         if (!isset($state['players'][$playerId])) throw new DomainException('Sessão não encontrada. Entre novamente com seu nome.');
         switch ($action) {
             case 'state':
-                return LobbyService::currentState($state, $playerId);
+                return LobbyService::currentState($state, $playerId, max(0, domino_integer($payload['voiceCursor'] ?? 0)));
             case 'open_lobby':
                 LobbyService::openLobby($state, $playerId);
                 return LobbyService::currentState($state, $playerId);
@@ -109,6 +109,22 @@ try {
                 return LobbyService::currentState($state, $playerId);
             case 'abandon':
                 LobbyService::abandonRoom($state, $playerId);
+                return LobbyService::currentState($state, $playerId);
+            case 'voice_start':
+                LobbyService::startVoiceCall($state, $playerId);
+                return LobbyService::currentState($state, $playerId);
+            case 'voice_join':
+                LobbyService::joinVoiceCall($state, $playerId);
+                return LobbyService::currentState($state, $playerId);
+            case 'voice_leave':
+                LobbyService::leaveVoiceCall($state, $playerId);
+                return LobbyService::currentState($state, $playerId);
+            case 'voice_signal':
+                if (!isset($payload['toId'], $payload['signalType'], $payload['signal'])
+                    || !is_string($payload['toId']) || !is_string($payload['signalType']) || !is_array($payload['signal'])) {
+                    throw new DomainException('Sinal de chamada inválido.');
+                }
+                LobbyService::sendVoiceSignal($state, $playerId, $payload['toId'], $payload['signalType'], $payload['signal']);
                 return LobbyService::currentState($state, $playerId);
             default:
                 throw new DomainException('Ação não encontrada.');

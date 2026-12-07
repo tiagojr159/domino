@@ -242,11 +242,96 @@ final class LobbyService
         $state['rooms'][$roomId]['closedFor'] ??= [];
         $state['rooms'][$roomId]['closedFor'][] = $playerId;
         unset($state['rooms'][$roomId]['botTurnSeat'], $state['rooms'][$roomId]['botTurnAt']);
+        unset($state['rooms'][$roomId]['voiceCall']);
         RankingService::recordMatch($state, $state['rooms'][$roomId]);
         $state['players'][$playerId]['screen'] = 'home';
     }
 
-    public static function currentState(array &$state, string $playerId): array
+    public static function startVoiceCall(array &$state, string $playerId): void
+    {
+        $room = self::activeRoom($state, $playerId);
+        if (!$room || !in_array($room['status'], ['playing', 'intermission'], true)) {
+            throw new DomainException('Entre em uma partida para ligar para a mesa.');
+        }
+        if (count($room['humanMembers']) < 2) {
+            throw new DomainException('A chamada precisa de pelo menos duas pessoas na mesa.');
+        }
+        self::pruneVoiceCall($state['rooms'][$room['id']]);
+        if (isset($state['rooms'][$room['id']]['voiceCall'])) {
+            throw new DomainException('Já existe uma chamada na mesa. Atenda pelo botão de telefone.');
+        }
+        $name = $state['players'][$playerId]['name'];
+        $state['rooms'][$room['id']]['voiceCall'] = [
+            'id' => bin2hex(random_bytes(10)),
+            'startedBy' => $playerId,
+            'startedByName' => $name,
+            'startedAt' => time(),
+            'participants' => [$playerId => ['name' => $name, 'lastSeen' => time()]],
+            'nextSeq' => 0,
+            'messages' => [],
+        ];
+    }
+
+    public static function joinVoiceCall(array &$state, string $playerId): void
+    {
+        $room = self::activeRoom($state, $playerId);
+        if (!$room || !in_array($room['status'], ['playing', 'intermission'], true) || !self::isMember($room, $playerId)) {
+            throw new DomainException('Você não está em uma mesa com chamada ativa.');
+        }
+        self::pruneVoiceCall($state['rooms'][$room['id']]);
+        if (!isset($state['rooms'][$room['id']]['voiceCall'])) {
+            throw new DomainException('A chamada já terminou.');
+        }
+        $call = &$state['rooms'][$room['id']]['voiceCall'];
+        $call['participants'][$playerId] = [
+            'name' => $state['players'][$playerId]['name'],
+            'lastSeen' => time(),
+        ];
+        unset($call);
+    }
+
+    public static function leaveVoiceCall(array &$state, string $playerId): void
+    {
+        $room = self::activeRoom($state, $playerId);
+        if (!$room || !isset($state['rooms'][$room['id']]['voiceCall'])) return;
+        unset($state['rooms'][$room['id']]['voiceCall']['participants'][$playerId]);
+        if (!$state['rooms'][$room['id']]['voiceCall']['participants']) {
+            unset($state['rooms'][$room['id']]['voiceCall']);
+        }
+    }
+
+    public static function sendVoiceSignal(array &$state, string $playerId, string $toId, string $type, array $data): void
+    {
+        $room = self::activeRoom($state, $playerId);
+        if (!$room || !isset($state['rooms'][$room['id']]['voiceCall'])) {
+            throw new DomainException('A chamada já terminou.');
+        }
+        if (!in_array($type, ['offer', 'answer', 'candidate'], true)) {
+            throw new DomainException('Tipo de sinal da chamada inválido.');
+        }
+        $encoded = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        if ($encoded === false || strlen($encoded) > 24000) {
+            throw new DomainException('O sinal da chamada é muito grande.');
+        }
+        $call = &$state['rooms'][$room['id']]['voiceCall'];
+        if (!isset($call['participants'][$playerId], $call['participants'][$toId])) {
+            throw new DomainException('Os dois jogadores precisam estar na chamada.');
+        }
+        $seq = (int)($call['nextSeq'] ?? 0) + 1;
+        $call['nextSeq'] = $seq;
+        $call['messages'][] = [
+            'seq' => $seq,
+            'fromId' => $playerId,
+            'toId' => $toId,
+            'type' => $type,
+            'data' => $data,
+            'createdAt' => time(),
+        ];
+        if (count($call['messages']) > 120) $call['messages'] = array_slice($call['messages'], -120);
+        unset($call);
+    }
+
+    public static function currentState(array &$state, string $playerId, ?int $voiceCursor = null): array
     {
         self::requirePlayer($state, $playerId);
         if (time() - (int)($state['players'][$playerId]['lastSeen'] ?? 0) >= 5) {
@@ -257,11 +342,17 @@ final class LobbyService
         }
         unset($invite);
         foreach ($state['rooms'] as &$room) {
+            self::pruneVoiceCall($room);
             if (in_array($room['status'], ['playing', 'intermission'], true)) GameService::advance($room, $state);
+            self::pruneVoiceCall($room);
         }
         unset($room);
 
         $room = self::activeRoom($state, $playerId);
+        if ($room && isset($state['rooms'][$room['id']]['voiceCall']['participants'][$playerId])) {
+            $state['rooms'][$room['id']]['voiceCall']['participants'][$playerId]['lastSeen'] = time();
+            $room = $state['rooms'][$room['id']];
+        }
         $openRooms = [];
         foreach ($state['rooms'] as $candidate) {
             if (!in_array($candidate['status'], ['playing', 'intermission'], true)) continue;
@@ -321,7 +412,7 @@ final class LobbyService
         return [
             'player' => self::publicPlayer($state['players'][$playerId]),
             'screen' => $room ? ($room['status'] === 'waiting' ? 'waiting' : ($room['status'] === 'finished' ? 'finished' : 'game')) : ($state['players'][$playerId]['screen'] ?? 'home'),
-            'room' => $room ? self::publicRoom($room, $playerId, $state) : null,
+            'room' => $room ? self::publicRoom($room, $playerId, $state, $voiceCursor) : null,
             'availablePlayers' => $available,
             'openRooms' => $openRooms,
             'incomingInvites' => $incoming,
@@ -331,7 +422,7 @@ final class LobbyService
         ];
     }
 
-    private static function publicRoom(array $room, string $playerId, array $state): array
+    private static function publicRoom(array $room, string $playerId, array $state, ?int $voiceCursor): array
     {
         $seats = [];
         $meSeat = self::humanSeat($room, $playerId);
@@ -379,6 +470,7 @@ final class LobbyService
             'targetHumans' => $room['targetHumans'], 'humanCount' => count($room['humanMembers']),
             'ownerId' => $room['ownerId'], 'seats' => $seats, 'mySeat' => $meSeat,
             'winnerTeam' => $room['winnerTeam'], 'finishedAt' => $room['finishedAt'],
+            'voice' => self::publicVoice($room, $playerId, $voiceCursor),
         ];
         if ($room['status'] === 'waiting') {
             $public['canStartWithBots'] = count($room['humanMembers']) >= 2;
@@ -386,6 +478,7 @@ final class LobbyService
             return $public;
         }
         $round = $room['round'];
+        $public['anchorTileKey'] = $round['anchorTileKey'] ?? $round['openingTileKey'] ?? ($round['board'][0]['tile']['key'] ?? null);
         $myTurn = $meSeat !== null && $round['currentSeat'] === $meSeat && $room['status'] === 'playing';
         $legal = $myTurn ? DominoRules::legalOptions($round, $meSeat) : [];
         $public['roundNumber'] = $round['number'];
@@ -412,6 +505,59 @@ final class LobbyService
         if ($room['status'] === 'intermission') $public['nextRoundIn'] = max(0, $room['nextRoundAt'] - time());
         if ($room['status'] === 'finished') $public['finalScore'] = $room['score'];
         return $public;
+    }
+
+    private static function publicVoice(array $room, string $playerId, ?int $voiceCursor): array
+    {
+        $call = $room['voiceCall'] ?? null;
+        if (!is_array($call)) return ['call' => null, 'signals' => [], 'cursor' => null];
+        $isParticipant = isset($call['participants'][$playerId]);
+        $publicCall = [
+            'id' => $call['id'],
+            'startedByName' => $call['startedByName'],
+            'participantCount' => count($call['participants']),
+            'isParticipant' => $isParticipant,
+            'incoming' => !$isParticipant && $call['startedBy'] !== $playerId,
+            'participants' => [],
+        ];
+        $signals = [];
+        if ($isParticipant) {
+            foreach ($call['participants'] as $id => $participant) {
+                $publicCall['participants'][] = ['id' => $id, 'name' => $participant['name']];
+            }
+            if ($voiceCursor !== null) {
+                foreach ($call['messages'] ?? [] as $message) {
+                    if (($message['toId'] ?? '') === $playerId && (int)$message['seq'] > $voiceCursor) {
+                        $signals[] = [
+                            'seq' => (int)$message['seq'],
+                            'fromId' => $message['fromId'],
+                            'type' => $message['type'],
+                            'data' => $message['data'],
+                        ];
+                    }
+                }
+            }
+        }
+        return [
+            'call' => $publicCall,
+            'signals' => $signals,
+            'cursor' => $voiceCursor === null ? null : (int)($call['nextSeq'] ?? 0),
+        ];
+    }
+
+    private static function pruneVoiceCall(array &$room): void
+    {
+        if (!isset($room['voiceCall'])) return;
+        if (!in_array($room['status'] ?? '', ['playing', 'intermission'], true)) {
+            unset($room['voiceCall']);
+            return;
+        }
+        foreach ($room['voiceCall']['participants'] ?? [] as $id => $participant) {
+            if (time() - (int)($participant['lastSeen'] ?? 0) > 20) {
+                unset($room['voiceCall']['participants'][$id]);
+            }
+        }
+        if (empty($room['voiceCall']['participants'])) unset($room['voiceCall']);
     }
 
     private static function publicPlayer(array $player): array

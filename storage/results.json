@@ -1,5 +1,23 @@
 [
     {
+        "id": "dd42d6bdbc7204739c8b",
+        "mode": "solo",
+        "endedAt": 1796675084,
+        "winnerTeam": 0,
+        "score": [
+            6,
+            0
+        ],
+        "players": [
+            {
+                "id": "3780bbfc1545f746c541c315ba8c0756",
+                "name": "tiago",
+                "seat": 0,
+                "team": 0
+            }
+        ]
+    },
+    {
         "id": "e308936a811ce43959d2",
         "mode": "solo",
         "endedAt": 1796659312,

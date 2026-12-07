@@ -3,7 +3,7 @@ header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-sr
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
 header('X-Frame-Options: DENY');
-header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+header('Permissions-Policy: camera=(), microphone=(self), geolocation=()');
 ?>
 <!doctype html>
 <html lang="pt-BR">
@@ -13,8 +13,8 @@ header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
   <meta name="theme-color" content="#0b2b25">
   <meta name="description" content="Jogue dominó em duplas, contra bots ou com seus amigos.">
   <title>Dominó da Mesa</title>
-  <link rel="stylesheet" href="assets/style.css?v=1">
-  <script src="assets/app.js?v=2" defer></script>
+  <link rel="stylesheet" href="assets/style.css?v=4">
+  <script src="assets/app.js?v=5" defer></script>
 </head>
 <body>
   <div class="ambient ambient-one"></div>

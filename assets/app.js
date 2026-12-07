@@ -20,10 +20,24 @@
   let boardScrollLeft = 0;
   let boardScrollTop = 0;
   let lastBoardSignature = '';
+  let lastBoardAnchorKey = '';
+  let lastBoardRoundKey = '';
+  let lastBoardAnchorTop = 0;
   let celebratedRoundKey = '';
   let roundShuffleKey = '';
   let roundShuffleStartedAt = 0;
+  let roundBatidaKey = '';
+  let roundBatidaTileKey = '';
+  let roundBatidaStartedAt = 0;
   let scoreSnapshot = {roomId: '', a: null, b: null};
+  let voiceCallId = '';
+  let voiceCursor = 0;
+  let voiceEnabled = false;
+  let voiceBusy = false;
+  let localAudioStream = null;
+  let voiceUpdateChain = Promise.resolve();
+  const voicePeers = new Map();
+  const voiceAudio = new Map();
 
   const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -65,6 +79,158 @@
     setConnection(true);
     return data;
   }
+  function closeVoicePeer(playerId) {
+    const peer = voicePeers.get(playerId);
+    if (peer) {
+      peer.close();
+      voicePeers.delete(playerId);
+    }
+    const audio = voiceAudio.get(playerId);
+    if (audio) {
+      audio.srcObject = null;
+      audio.remove();
+      voiceAudio.delete(playerId);
+    }
+  }
+  function stopVoiceTransport() {
+    for (const playerId of [...voicePeers.keys()]) closeVoicePeer(playerId);
+    if (localAudioStream) {
+      localAudioStream.getTracks().forEach(track => track.stop());
+      localAudioStream = null;
+    }
+    voiceEnabled = false;
+  }
+  async function sendVoiceSignal(toId, signalType, signal) {
+    if (!voiceEnabled || !voiceCallId) return;
+    try {
+      await request('voice_signal', {toId, signalType, signal});
+    } catch (error) {
+      if (voiceEnabled && voiceCallId) showToast(error.message);
+    }
+  }
+  async function createVoicePeer(participant, shouldOffer, callId) {
+    if (!voiceEnabled || callId !== voiceCallId || voicePeers.has(participant.id)) return voicePeers.get(participant.id);
+    const peer = new RTCPeerConnection({iceServers: [{urls: 'stun:stun.l.google.com:19302'}]});
+    peer.pendingVoiceIce = [];
+    voicePeers.set(participant.id, peer);
+    localAudioStream?.getTracks().forEach(track => peer.addTrack(track, localAudioStream));
+    peer.onicecandidate = event => {
+      if (event.candidate) sendVoiceSignal(participant.id, 'candidate', event.candidate.toJSON());
+    };
+    peer.ontrack = event => {
+      let audio = voiceAudio.get(participant.id);
+      if (!audio) {
+        audio = document.createElement('audio');
+        audio.autoplay = true;
+        audio.playsInline = true;
+        audio.setAttribute('aria-label', 'Áudio de ' + participant.name);
+        document.body.appendChild(audio);
+        voiceAudio.set(participant.id, audio);
+      }
+      audio.srcObject = event.streams[0];
+      audio.play().catch(() => showToast('Toque na tela para ouvir a chamada.', 4000));
+    };
+    peer.onconnectionstatechange = () => {
+      if (peer.connectionState === 'failed' || peer.connectionState === 'closed') closeVoicePeer(participant.id);
+    };
+    if (shouldOffer && callId === voiceCallId) {
+      const offer = await peer.createOffer();
+      await peer.setLocalDescription(offer);
+      await sendVoiceSignal(participant.id, 'offer', peer.localDescription.toJSON());
+    }
+    return peer;
+  }
+  async function handleVoiceSignal(signal, call) {
+    const participant = (call.participants || []).find(person => person.id === signal.fromId);
+    if (!participant || !voiceEnabled) return;
+    let peer = voicePeers.get(signal.fromId);
+    if (!peer) peer = await createVoicePeer(participant, false, call.id);
+    if (!peer) return;
+    if (signal.type === 'offer') {
+      await peer.setRemoteDescription(signal.data);
+      for (const candidate of peer.pendingVoiceIce.splice(0)) await peer.addIceCandidate(candidate);
+      const answer = await peer.createAnswer();
+      await peer.setLocalDescription(answer);
+      await sendVoiceSignal(signal.fromId, 'answer', peer.localDescription.toJSON());
+    } else if (signal.type === 'answer' && !peer.remoteDescription) {
+      await peer.setRemoteDescription(signal.data);
+      for (const candidate of peer.pendingVoiceIce.splice(0)) await peer.addIceCandidate(candidate);
+    } else if (signal.type === 'candidate') {
+      if (peer.remoteDescription) await peer.addIceCandidate(signal.data);
+      else peer.pendingVoiceIce.push(signal.data);
+    }
+  }
+  async function handleVoiceState(room) {
+    const voice = room?.voice;
+    const call = voice?.call;
+    if (!call) {
+      if (voiceCallId || localAudioStream || voicePeers.size) stopVoiceTransport();
+      voiceCallId = '';
+      voiceCursor = 0;
+      return;
+    }
+    if (call.id !== voiceCallId) {
+      const keepLocalStream = call.isParticipant && voiceEnabled && !!localAudioStream;
+      if (voiceCallId && !keepLocalStream) stopVoiceTransport();
+      else for (const playerId of [...voicePeers.keys()]) closeVoicePeer(playerId);
+      voiceCallId = call.id;
+      voiceCursor = 0;
+    }
+    if (!call.isParticipant || !voiceEnabled) return;
+    const participants = (call.participants || []).filter(person => person.id !== current?.player?.id);
+    const participantIds = new Set(participants.map(person => person.id));
+    for (const playerId of [...voicePeers.keys()]) {
+      if (!participantIds.has(playerId)) closeVoicePeer(playerId);
+    }
+    for (const participant of participants) {
+      const shouldOffer = String(current?.player?.id || '') < String(participant.id);
+      try { await createVoicePeer(participant, shouldOffer, call.id); }
+      catch (error) { showToast('Não foi possível conectar o áudio da mesa.'); }
+    }
+    for (const signal of voice.signals || []) {
+      if (signal.seq <= voiceCursor) continue;
+      try { await handleVoiceSignal(signal, call); }
+      catch (error) { showToast('Falha ao conectar um jogador à chamada.'); }
+      voiceCursor = Math.max(voiceCursor, signal.seq);
+    }
+    if (Number.isInteger(voice.cursor)) voiceCursor = Math.max(voiceCursor, voice.cursor);
+  }
+  async function toggleVoiceCall() {
+    if (voiceBusy) return;
+    const call = current?.room?.voice?.call;
+    const alreadyJoined = !!call?.isParticipant && voiceEnabled;
+    voiceBusy = true;
+    if (current) render(current);
+    try {
+      if (alreadyJoined) {
+        const response = await request('voice_leave', {});
+        stopVoiceTransport();
+        const next = extractState(response);
+        if (next) saveState(next, true);
+        showToast('Você saiu da chamada.', 2200, 'success');
+        return;
+      }
+      if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) {
+        throw new Error('Este navegador não permite chamadas de áudio nesta página.');
+      }
+      localAudioStream = await navigator.mediaDevices.getUserMedia({
+        audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true},
+        video: false
+      });
+      voiceEnabled = true;
+      const latestCall = current?.room?.voice?.call;
+      const response = await request(latestCall ? 'voice_join' : 'voice_start', {});
+      const next = extractState(response);
+      if (next) saveState(next, true);
+      showToast(latestCall ? 'Você entrou na chamada da mesa.' : 'Chamada iniciada para todos da mesa.', 2600, 'success');
+    } catch (error) {
+      stopVoiceTransport();
+      showToast(error.message || 'Não foi possível acessar o microfone.');
+    } finally {
+      voiceBusy = false;
+      if (current) render(current);
+    }
+  }
   function extractState(response) {
     if (response?.state?.player) return response.state;
     if (response?.state?.state?.player) return response.state.state;
@@ -86,6 +252,23 @@
     }
     const room = next.room;
     const roundResult = room?.roundResult;
+    const lastWinnerPlay = [...(room?.events || [])].reverse().find(event =>
+      event.type === 'play' && event.seat === roundResult?.winnerSeat);
+    const winningTileKey = roundResult?.winningTileKey || lastWinnerPlay?.tile?.key || '';
+    const batidaKey = roundResult?.reason === 'batida' && room
+      ? room.id + ':' + room.roundNumber + ':' + roundResult.winnerSeat : '';
+    if (batidaKey && winningTileKey && batidaKey !== roundBatidaKey) {
+      roundBatidaKey = batidaKey;
+      roundBatidaTileKey = winningTileKey;
+      roundBatidaStartedAt = Date.now();
+      const highlightRoomId = room.id;
+      const highlightRoundNumber = room.roundNumber;
+      window.setTimeout(() => {
+        if (current?.room?.id === highlightRoomId && current.room.roundNumber === highlightRoundNumber) {
+          render(current);
+        }
+      }, 2000);
+    }
     if (roundResult && room.status === 'intermission') {
       const key = `${room.id}:${room.roundNumber}`;
       if (key !== roundShuffleKey) {
@@ -98,7 +281,16 @@
       const roundKey = `${room.id}:${room.roundNumber}:${roundResult.winnerSeat}`;
       if (roundKey !== celebratedRoundKey) {
         celebratedRoundKey = roundKey;
-        showToast(roundResult.winnerSeat === room.mySeat ? 'Você ganhou!' : 'Sua dupla ganhou!', 2000, 'success');
+        const celebrationMessage = roundResult.winnerSeat === room.mySeat ? 'Você ganhou!' : 'Sua dupla ganhou!';
+        const celebrationDelay = roundResult.reason === 'batida' && roundBatidaKey === roundKey
+          ? Math.max(0, 2000 - (Date.now() - roundBatidaStartedAt)) : 0;
+        window.setTimeout(() => {
+          if (current?.room?.id === room.id
+            && current.room.roundNumber === room.roundNumber
+            && current.room.roundResult?.winnerSeat === roundResult.winnerSeat) {
+            showToast(celebrationMessage, 2000, 'success');
+          }
+        }, celebrationDelay);
       }
     }
     const renderKey = JSON.stringify(next);
@@ -106,12 +298,13 @@
       lastRender = renderKey;
       render(next);
     }
+    voiceUpdateChain = voiceUpdateChain.then(() => handleVoiceState(next.room)).catch(() => {});
   }
   async function sync() {
-    if (polling || !csrf || !current?.player || document.visibilityState === 'hidden') return;
+    if (polling || !csrf || !current?.player || (document.visibilityState === 'hidden' && !voiceEnabled)) return;
     polling = true;
     try {
-      const response = await request('state', {});
+      const response = await request('state', {voiceCursor});
       saveState(extractState(response));
     } catch (error) {
       setConnection(false);
@@ -190,6 +383,104 @@
     } catch (_) { /* Audio is an optional browser enhancement. */ }
   }
 
+  function renderVoiceControl(room) {
+    const topLine = app.querySelector('.game-topline');
+    const scoreboard = topLine?.querySelector('.scoreboard');
+    if (!topLine || !scoreboard || room.status === 'finished') return;
+    const call = room.voice?.call;
+    const joined = !!call?.isParticipant && voiceEnabled;
+    const incoming = !!call?.incoming;
+    const label = voiceBusy ? 'Conectando' : joined ? 'Sair' : call?.isParticipant ? 'Reconectar' : incoming ? 'Atender' : 'Ligar';
+    const title = joined ? 'Sair da chamada da mesa' : call?.isParticipant ? 'Reconectar à chamada da mesa' : incoming ? 'Atender chamada de ' + call.startedByName : 'Ligar para todos da mesa';
+    const control = document.createElement('div');
+    control.className = 'voice-control';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'voice-call-button' + (joined ? ' voice-joined' : '') + (incoming ? ' voice-incoming' : '');
+    button.dataset.action = 'voice-toggle';
+    button.setAttribute('aria-label', title);
+    button.title = room.humanCount < 2 ? 'A chamada precisa de pelo menos duas pessoas na mesa.' : title;
+    button.disabled = room.humanCount < 2 || voiceBusy;
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.35 1.9.69 2.8a2 2 0 0 1-.45 2.11L8.08 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.84.57 2.8.69A2 2 0 0 1 22 16.92z"/></svg>';
+    const buttonText = document.createElement('span');
+    buttonText.textContent = label;
+    button.append(buttonText);
+    control.append(button);
+    if (call || room.humanCount < 2) {
+      const status = document.createElement('small');
+      status.className = 'voice-call-status';
+      status.setAttribute('aria-live', 'polite');
+      status.textContent = incoming
+        ? call.startedByName + ' está chamando'
+        : call ? call.participantCount + (call.participantCount === 1 ? ' pessoa na chamada' : ' pessoas na chamada')
+          : 'Precisa de 2 pessoas';
+      control.append(status);
+    }
+    topLine.insertBefore(control, scoreboard);
+  }
+
+  function applyBatidaHighlight(room) {
+    const result = room?.roundResult;
+    if (result?.reason !== 'batida') return;
+    const roundKey = room.id + ':' + room.roundNumber + ':' + result.winnerSeat;
+    if (roundBatidaKey !== roundKey || Date.now() - roundBatidaStartedAt >= 2000) return;
+    const lastPlay = [...(room.events || [])].reverse().find(event =>
+      event.type === 'play' && event.seat === result.winnerSeat);
+    const tileKey = result.winningTileKey || lastPlay?.tile?.key || roundBatidaTileKey;
+    if (!tileKey) return;
+    const tile = [...app.querySelectorAll('.board-domino')].find(piece => piece.dataset.key === tileKey);
+    tile?.classList.add('batida-highlight');
+  }
+
+  function applyTeamIndicators(room) {
+    const ownTeam = room.mySeat % 2;
+    app.querySelectorAll('.game-table > .table-seat:not(.center)').forEach(seatNode => {
+      const isPartner = seatNode.classList.contains('top');
+      const sameTeam = seatNode.classList.contains('you-seat') || isPartner;
+      const team = sameTeam ? ownTeam : 1 - ownTeam;
+      const letter = team === 0 ? 'A' : 'B';
+      seatNode.classList.add(team === 0 ? 'team-a-seat' : 'team-b-seat');
+      if (isPartner) seatNode.classList.add('partner-seat');
+      const label = seatNode.querySelector('.seat-label');
+      if (!label || label.querySelector('.seat-team-marker')) return;
+      const marker = document.createElement('small');
+      marker.className = 'seat-team-marker';
+      marker.textContent = 'Equipe ' + letter;
+      marker.title = isPartner ? 'Sua dupla, sentada à sua frente' : 'Equipe ' + letter;
+      const firstSmall = label.querySelector('small');
+      if (firstSmall) label.insertBefore(marker, firstSmall);
+      else label.append(marker);
+    });
+  }
+
+  function renderTeamRoster(room) {
+    const topLine = app.querySelector('.game-topline');
+    if (!topLine) return;
+    const roster = document.createElement('div');
+    roster.className = 'team-roster';
+    const heading = document.createElement('span');
+    heading.className = 'team-roster-heading';
+    heading.textContent = 'Duplas · frente a frente';
+    roster.append(heading);
+    [0, 1].forEach(team => {
+      const teamName = team === 0 ? 'Equipe A' : 'Equipe B';
+      const players = (room.seats || []).filter(seat => Number(seat.team) === team).sort((a, b) => a.seat - b.seat);
+      const names = players.map(seat => seat.name || 'Jogador');
+      const pair = document.createElement('div');
+      pair.className = 'team-roster-pair ' + (team === 0 ? 'team-a-pair' : 'team-b-pair');
+      pair.setAttribute('aria-label', teamName + ': ' + names.join(' e ') + ', frente a frente');
+      pair.title = teamName + ': ' + names.join(' ↕ ');
+      const label = document.createElement('strong');
+      label.textContent = teamName;
+      const pairNames = document.createElement('span');
+      pairNames.className = 'team-roster-names';
+      pairNames.textContent = names.join(' ↕ ');
+      pair.append(label, pairNames);
+      roster.append(pair);
+    });
+    topLine.after(roster);
+  }
+
   function render(next) {
     const previousBoard = app.querySelector('.board-pieces');
     if (previousBoard) {
@@ -209,6 +500,12 @@
     else if (next.screen === 'lobby') app.innerHTML = renderLobby(next);
     else if (next.screen === 'waiting') app.innerHTML = renderWaiting(next);
     else app.innerHTML = renderGame(next);
+    if (next?.room) {
+      applyBatidaHighlight(next.room);
+      renderVoiceControl(next.room);
+      applyTeamIndicators(next.room);
+      renderTeamRoster(next.room);
+    }
     if (focusKey) {
       const replacement = app.querySelector(`[data-preserve="${CSS.escape(focusKey)}"]`);
       if (replacement) {
@@ -316,72 +613,61 @@
     const label = `${seat.name}: ${count} ${count === 1 ? 'pedra restante' : 'pedras restantes'}`;
     return `<div class="table-count-marker ${position}${seat.isTurn || seat.isThinking ? ' active' : ''}" role="img" aria-label="${esc(label)}">${Array.from({length:count},()=>'<i class="count-rect" aria-hidden="true"></i>').join('')}</div>`;
   }
-  function boardTile(entry,index,arriving,shuffleElapsed=0,tileCount=1) {
+  function boardTile(entry,index,arriving,shuffleElapsed=0,tileCount=1,isAnchor=false) {
     const [a,b] = entry.oriented || [entry.tile.a,entry.tile.b];
     const stagger = tileCount > 1 ? Math.round(index * 1400 / (tileCount - 1)) : 0;
     const shuffleOffset = index * 47 % 13;
-    return `<div class="board-domino ${arriving?'arriving':''}" data-key="${esc(entry.tile.key)}" style="--delay:${Math.min(index,12)*.018}s;--shuffle-delay:calc(-${shuffleElapsed}ms + ${stagger}ms);--shuffle-duration:${5000-stagger}ms;--shuffle-x:${(shuffleOffset-6)*7}px;--shuffle-y:${((index*31)%9-4)*6}px;--shuffle-rotate:${(index*19)%71-35}deg" title="${esc(entry.name)} jogou ${entry.tile.a}|${entry.tile.b}" aria-label="Pedra ${entry.tile.a} e ${entry.tile.b}, jogada por ${esc(entry.name)}">${tileMarkup(a,b)}</div>`;
+    return `<div class="board-domino vertical ${isAnchor?'opening-anchor':''} ${arriving?'arriving':''}" data-key="${esc(entry.tile.key)}" style="--delay:${Math.min(index,12)*.018}s;--shuffle-delay:calc(-${shuffleElapsed}ms + ${stagger}ms);--shuffle-duration:${5000-stagger}ms;--shuffle-x:${(shuffleOffset-6)*7}px;--shuffle-y:${((index*31)%9-4)*6}px;--shuffle-rotate:${(index*19)%71-35}deg" title="${esc(entry.name)} jogou ${entry.tile.a}|${entry.tile.b}" aria-label="Pedra ${entry.tile.a} e ${entry.tile.b}, jogada por ${esc(entry.name)}">${tileMarkup(a,b)}</div>`;
   }
   function layoutBoard() {
     const pieces = app.querySelector('.board-pieces');
     if (!pieces) return;
+    if (pieces.dataset.round !== lastBoardRoundKey) {
+      lastBoardRoundKey = pieces.dataset.round || '';
+      lastBoardSignature = '';
+      lastBoardAnchorKey = '';
+      lastBoardAnchorTop = 0;
+      boardScrollLeft = 0;
+      boardScrollTop = 0;
+    }
     const tiles = [...pieces.querySelectorAll('.board-domino')];
     if (!tiles.length) return;
     const signature = tiles.map(tile => tile.dataset.key || '').join('|');
     const boardChanged = signature !== lastBoardSignature;
     const oldFirstKey = lastBoardSignature.split('|')[0];
     const newFirstKey = tiles[0].dataset.key || '';
+    const anchorIndex = Math.max(0, tiles.findIndex(tile => tile.classList.contains('opening-anchor')));
+    const anchorKey = tiles[anchorIndex].dataset.key || '';
     lastBoardSignature = signature;
+    const anchorChanged = !!lastBoardAnchorKey && anchorKey !== lastBoardAnchorKey;
+    const oldAnchorViewportTop = lastBoardAnchorTop - boardScrollTop;
+    lastBoardAnchorKey = anchorKey;
     tiles.forEach(tile => {
       tile.style.left = '';
       tile.style.top = '';
-      tile.classList.remove('vertical', 'reverse');
+      tile.classList.remove('reverse');
+      tile.classList.add('vertical');
     });
     const cell = window.matchMedia('(max-width: 560px)').matches ? 34 : 32;
-    const columns = Math.max(8, Math.floor(pieces.clientWidth / cell));
-    const runLength = Math.max(2, Math.floor((columns - 1) / 2));
+    const tileHeight = cell * 2;
+    const leftCount = anchorIndex;
+    const rightCount = tiles.length - anchorIndex - 1;
+    const centeredAnchorTop = Math.max(0, Math.floor((pieces.clientHeight - tileHeight) / 2));
+    const anchorTop = leftCount * tileHeight + centeredAnchorTop;
+    const canvasHeight = Math.max(pieces.clientHeight, anchorTop + (rightCount + 1) * tileHeight + centeredAnchorTop);
+    lastBoardAnchorTop = anchorTop;
     const canvas = document.createElement('div');
     canvas.className = 'board-canvas';
     pieces.replaceChildren();
     pieces.appendChild(canvas);
-    let index = 0;
-    let direction = 1;
-    let firstCellX = 1;
-    let rowY = 0;
-    let maxCellX = 1;
-    let maxCellY = 1;
-
-    while (index < tiles.length) {
-      const count = Math.min(runLength, tiles.length - index);
-      for (let offset = 0; offset < count; offset++) {
-        const tile = tiles[index++];
-        const tileLeftCell = direction > 0 ? firstCellX : firstCellX - 1;
-        tile.classList.toggle('reverse', direction < 0);
-        tile.style.left = `${tileLeftCell * cell}px`;
-        tile.style.top = `${rowY * cell}px`;
-        canvas.appendChild(tile);
-        maxCellX = Math.max(maxCellX, tileLeftCell + 2);
-        maxCellY = Math.max(maxCellY, rowY + 1);
-        firstCellX += direction * 2;
-      }
-      if (index < tiles.length) {
-        const endCellX = firstCellX - direction;
-        const turn = tiles[index++];
-        turn.classList.add('vertical');
-        turn.style.left = `${endCellX * cell}px`;
-        turn.style.top = `${(rowY + 1) * cell}px`;
-        canvas.appendChild(turn);
-        maxCellX = Math.max(maxCellX, endCellX + 1);
-        maxCellY = Math.max(maxCellY, rowY + 3);
-        rowY += 2;
-        direction *= -1;
-        firstCellX = endCellX + direction;
-      }
-    }
-    canvas.style.width = `${Math.max(pieces.clientWidth, maxCellX * cell)}px`;
-    const canvasHeight = maxCellY * cell;
+    const tileLeft = Math.max(0, Math.floor((pieces.clientWidth - cell) / 2));
+    tiles.forEach((tile,index) => {
+      tile.style.left = `${tileLeft}px`;
+      tile.style.top = `${anchorTop + (index - anchorIndex) * tileHeight}px`;
+      canvas.appendChild(tile);
+    });
+    canvas.style.width = `${pieces.clientWidth}px`;
     canvas.style.height = `${canvasHeight}px`;
-    canvas.style.marginTop = `${Math.max(0, Math.floor((pieces.clientHeight - canvasHeight) / 2))}px`;
     pieces.classList.add('chain-layout');
     pieces.classList.remove('mobile-chain');
     pieces.addEventListener('scroll', () => {
@@ -389,8 +675,10 @@
       boardScrollTop = pieces.scrollTop;
     }, {passive: true});
     if (boardChanged) {
-      pieces.scrollLeft = newFirstKey !== oldFirstKey && oldFirstKey ? 0 : pieces.scrollWidth;
-      pieces.scrollTop = newFirstKey !== oldFirstKey && oldFirstKey ? 0 : pieces.scrollHeight;
+      pieces.scrollLeft = 0;
+      pieces.scrollTop = anchorChanged ? 0
+        : (newFirstKey !== oldFirstKey && oldFirstKey ? Math.max(0, anchorTop - oldAnchorViewportTop) : boardScrollTop);
+      boardScrollTop = pieces.scrollTop;
     } else {
       pieces.scrollLeft = boardScrollLeft;
       pieces.scrollTop = boardScrollTop;
@@ -438,7 +726,7 @@
     if (selectedTile && !legal[selectedTile]) selectedTile = null;
     const otherSeats = room.seats.map(seat=>seatMarkup(seat,room)).join('');
     const countMarkers = room.seats.map(seat=>handCountMarkerMarkup(seat,room)).join('');
-    const board = room.board?.length ? room.board.map((entry,index)=>boardTile(entry,index,arrivingKeys.has(entry.tile.key),shuffleElapsed,room.board.length)).join('') : `<div class="board-empty">A mesa espera a primeira pedra.<small>O maior carroção da rodada abre o jogo.</small></div>`;
+    const board = room.board?.length ? room.board.map((entry,index)=>boardTile(entry,index,arrivingKeys.has(entry.tile.key),shuffleElapsed,room.board.length,entry.tile.key===room.anchorTileKey)).join('') : `<div class="board-empty">A mesa espera a primeira pedra.<small>O maior carroção da rodada abre o jogo.</small></div>`;
     const handTiles = hand.map((tile,index)=>{
       const sides = legal[tile.key] || [];
       const legalClass = sides.length?'legal':'not-legal';
@@ -458,7 +746,7 @@
     return `<section class="screen game-screen">
         ${resultPanel}
       <div class="game-topline"><div class="game-title-wrap"><h2 class="display-title">Placar da partida</h2><span class="round-label">Rodada ${room.roundNumber||1}</span></div><div class="scoreboard" aria-label="Placar: Equipe A ${room.score[0]}, Equipe B ${room.score[1]}"><div class="score-team team-a"><span>Equipe A</span><strong>${room.score[0]}</strong></div><span class="score-separator">×</span><div class="score-team team-b"><span>Equipe B</span><strong>${room.score[1]}</strong></div></div></div>
-      <div class="game-table" aria-label="Mesa de dominó">${otherSeats}<div class="table-hand-counts" aria-label="Pedras restantes por jogador">${countMarkers}</div><div class="table-seat center"><div class="board-zone"><div class="board-pieces ${roundShuffleActive?'round-shuffling':''}">${board}</div><div class="board-values"><span>← ${room.leftEnd===null?'—':room.leftEnd}</span><span>${room.rightEnd===null?'—':room.rightEnd} →</span></div></div>${dropActions?`<div class="side-actions">${dropActions}</div>`:''}</div></div>
+      <div class="game-table" aria-label="Mesa de dominó">${otherSeats}<div class="table-hand-counts" aria-label="Pedras restantes por jogador">${countMarkers}</div><div class="table-seat center"><div class="board-zone"><div class="board-pieces ${roundShuffleActive?'round-shuffling':''}" data-round="${esc(roundKey)}">${board}</div><div class="board-values"><span>↑ ${room.leftEnd===null?'—':room.leftEnd}</span><span>${room.rightEnd===null?'—':room.rightEnd} ↓</span></div></div>${dropActions?`<div class="side-actions">${dropActions}</div>`:''}</div></div>
       ${room.status!=='finished'&&room.roundResult?roundMessage(room):''}
       <section class="hand-area"><div class="hand-heading"><strong>Sua mão</strong><span>${hand.length} ${hand.length===1?'pedra':'pedras'}</span></div><div class="hand">${handTiles||'<span class="subtle">Você bateu nesta rodada.</span>'}</div><div class="hand-help">${esc(helper)}</div>
         ${isTurn&&room.canPass?'<div class="game-actions"><button class="button button-secondary pass-button" data-action="pass">Passar a vez</button></div>':''}
@@ -482,6 +770,7 @@
     if (!button) return;
     const action = button.dataset.action;
     if (action === 'solo' || action === 'multiplayer') return enterMode(action === 'solo' ? 'solo' : 'multi');
+    if (action === 'voice-toggle') return toggleVoiceCall();
     if (action === 'home') {
       return perform('home');
     }

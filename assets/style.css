@@ -157,7 +157,7 @@
 /* Keep every played domino in one connected snake, including wide screens. */
 .board-pieces.chain-layout{position:relative;display:block;flex:1;min-height:0;align-self:stretch;overflow:auto;scrollbar-width:thin;scrollbar-color:#9dbd9c55 transparent}
 .board-pieces.chain-layout .board-canvas{position:relative;min-width:100%;min-height:0}
-.board-pieces.chain-layout .board-domino{position:absolute;display:block;width:64px;height:32px;align-self:auto;animation:none;transform:none;filter:drop-shadow(0 2px 2px #06291d6b)}
+.board-pieces.chain-layout .board-domino{position:absolute;display:block;width:32px;height:64px;align-self:auto;animation:none;transform:none;filter:drop-shadow(0 2px 2px #06291d6b)}
 .board-pieces.chain-layout .board-domino .domino,.board-pieces.chain-layout .board-domino .domino.double-domino{position:absolute;left:50%;top:50%;width:64px!important;height:32px!important;padding:2px;border-radius:5px;flex-direction:row;transform:translate(-50%,-50%)}
 .board-pieces.chain-layout .board-domino .double-domino .domino-half+.domino-half{border-left:1px solid #9ba294;border-top:0}
 .board-pieces.chain-layout .board-domino .pip{width:5.5px;height:5.5px}
@@ -197,3 +197,34 @@
 .open-room-info strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e2ece1;font-size:11px}
 .open-room-info small{color:#94a89a;font-size:9px}
 @media(max-width:560px){.open-room-card{gap:7px;padding:9px}.open-room-info strong{font-size:10px}.open-room-info small{font-size:8px}}
+
+.voice-control{display:flex;flex:none;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.voice-call-button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:36px;padding:0 10px;border:1px solid #9bd69c55;border-radius:12px;background:#0c342a;color:#dff0ce;font-size:11px;font-weight:700;cursor:pointer;transition:background .2s,border-color .2s,box-shadow .2s}
+.voice-call-button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.voice-call-button:hover:not(:disabled){background:#15503c;border-color:#b9e7a4;box-shadow:0 0 14px #9bd69c30}
+.voice-call-button:focus-visible{outline:2px solid #d7ed9b;outline-offset:2px}
+.voice-call-button.voice-joined{background:#124636;border-color:#a8df90;color:#d7f5ae}
+.voice-call-button.voice-incoming{border-color:#d7ed9b;background:#355337;color:#f1f5c9;box-shadow:0 0 13px #d7ed9b38}
+.voice-call-button:disabled{cursor:not-allowed;opacity:.68}
+.voice-call-status{max-width:120px;overflow:hidden;color:#a9c9a6;font-size:8px;text-align:center;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:560px){.game-topline{gap:5px}.voice-control{margin-left:auto}.voice-call-button{min-height:30px;gap:4px;padding:0 7px;border-radius:10px;font-size:9px}.voice-call-button svg{width:14px;height:14px}.voice-call-status{max-width:74px;font-size:7px}}
+.board-pieces .board-domino.batida-highlight{z-index:5;filter:drop-shadow(0 0 11px #f8dc73) drop-shadow(0 0 4px #fff2a3)}
+.board-pieces .board-domino.batida-highlight .domino{border-color:#fff0a2;background:linear-gradient(145deg,#fff3b0,#efd16c 75%,#d5ad4c);box-shadow:0 0 0 2px #ffe98a88,0 4px 16px #ffdf6677,inset 0 1px 0 #fff9cf}
+.board-pieces .board-domino.batida-highlight .domino-half+.domino-half{border-color:#9e8242}
+.board-pieces .board-domino.batida-highlight .pip{background:#26382d}
+.board-pieces.round-shuffling .board-domino.batida-highlight{animation:none}
+.team-roster{display:flex;align-items:center;gap:7px;margin:-5px 0 10px}
+.team-roster-heading{flex:none;color:#a8b9ac;font-size:8px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.team-roster-pair{display:flex;align-items:center;gap:7px;min-width:0;flex:1;padding:5px 8px;border:1px solid #ffffff16;border-radius:9px;background:#071e19a8}
+.team-roster-pair strong{flex:none;font-size:8px;text-transform:uppercase}
+.team-roster-names{min-width:0;color:#dbe8d9;font-size:9px;line-height:1.25;overflow-wrap:anywhere}
+.team-a-pair{border-color:#a6d9a244;background:#102f27}
+.team-a-pair strong{color:#cbe9a1}
+.team-b-pair{border-color:#f4c87544;background:#302a1d}
+.team-b-pair strong{color:#f0c982}
+.table-seat.team-a-seat .seat-badge{border-left:3px solid #8fcea0}
+.table-seat.team-b-seat .seat-badge{border-left:3px solid #e3b963}
+.table-seat.partner-seat .seat-badge{outline:1px solid #d8ed9b66;outline-offset:1px}
+.seat-team-marker{display:inline-block;width:max-content;margin:2px 0 1px;padding:1px 4px;border-radius:5px;background:#8fcea028;color:#cbe9a1;font-size:7px;font-weight:800;letter-spacing:.04em;line-height:1.2;text-transform:uppercase}
+.team-b-seat .seat-team-marker{background:#e3b96328;color:#f0c982}
+@media(max-width:560px){.team-roster{display:grid;grid-template-columns:auto 1fr 1fr;gap:4px;margin:-1px 0 8px}.team-roster-heading{grid-column:1/-1;font-size:7px}.team-roster-pair{flex-direction:column;align-items:flex-start;gap:2px;padding:4px 6px}.team-roster-pair strong{font-size:7px}.team-roster-names{font-size:8px;line-height:1.15}.seat-team-marker{font-size:6px}}

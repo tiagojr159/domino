@@ -62,6 +62,7 @@ final class DominoGame
             'openingSeat' => $openingSeat,
             'openingTileKey' => $openingTile,
             'openingAnyTile' => $nextOpeningSeat !== null,
+            'anchorTileKey' => null,
             'passStreak' => 0,
             'passHistory' => [],
             'events' => [],
@@ -96,6 +97,7 @@ final class DominoGame
         array_splice($round['hands'][$seat], $index, 1);
 
         $firstTile = count($round['board']) === 0;
+        if ($firstTile) $round['anchorTileKey'] = $tileKey;
         $orientation = DominoRules::orient($tile, $side, $leftBefore, $rightBefore, $firstTile);
         $oriented = $orientation['oriented'];
         if ($firstTile) {
@@ -128,6 +130,7 @@ final class DominoGame
                 'points' => $score['points'],
                 'kind' => $score['kind'],
                 'winnerSeat' => $seat,
+                'winningTileKey' => $tileKey,
                 'reason' => 'batida',
                 'pipTotals' => null,
             ];
