@@ -284,8 +284,10 @@
     const remaining = Math.max(0, Number(seat.handCount) || 0);
     const backs = remaining ? `<div class="mini-backs" role="img" aria-label="${remaining} pedras restantes">${Array.from({length:remaining},()=>'<i class="mini-back" aria-hidden="true"></i>').join('')}</div>` : '';
     const turnDetail = seat.isThinking
-      ? `<small class="bot-thinking">Pensando · <span class="bot-countdown" data-deadline="${Number(seat.thinkDeadline)}">10</span>s</small>`
-      : `<small>${teamLabel}${seat.online?'':' · reconectando'}</small>`;
+      ? `<small class="bot-thinking">Pensando para jogar · <span class="bot-countdown" data-deadline="${Number(seat.thinkDeadline)}">5</span>s</small>`
+      : currentTurn
+        ? `<small class="bot-thinking">Sua vez de jogar</small>`
+        : `<small>${teamLabel}${seat.online?'':' · reconectando'}</small>`;
     return `<div class="table-seat ${position} ${seat.isYou ? 'you-seat' : ''} ${seat.type === 'bot' && !seat.isYou ? 'bot-seat' : ''} ${seat.isThinking ? 'thinking' : ''}"><div class="seat-badge ${currentTurn?'current':''}"><span class="avatar">${initials(seat.name)}</span><span class="seat-label"><strong>${esc(seat.name)}${seat.isYou?' (você)':''}</strong>${turnDetail}</span>${backs}</div></div>`;
   }
   function updateBotCountdowns() {
@@ -324,7 +326,7 @@
     });
 
     if (window.matchMedia('(max-width: 560px)').matches) {
-      const cell = 19;
+      const cell = 26;
       const columns = Math.max(8, Math.floor(pieces.clientWidth / cell));
       const runLength = Math.max(2, Math.floor((columns - 1) / 2));
       const canvas = document.createElement('div');
@@ -365,7 +367,9 @@
         }
       }
       canvas.style.width = `${Math.max(pieces.clientWidth, maxCellX * cell)}px`;
-      canvas.style.height = `${maxCellY * cell}px`;
+      const canvasHeight = maxCellY * cell;
+      canvas.style.height = `${canvasHeight}px`;
+      canvas.style.marginTop = `${Math.max(0, Math.floor((pieces.clientHeight - canvasHeight) / 2))}px`;
       pieces.classList.add('mobile-chain');
       pieces.addEventListener('scroll', () => {
         boardScrollLeft = pieces.scrollLeft;

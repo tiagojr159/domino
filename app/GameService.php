@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 final class GameService
 {
-    private const BOT_THINK_SECONDS = 10;
+    private const BOT_THINK_SECONDS = 5;
 
     public static function create(array $humanMembers, string $mode, int $targetScore, int $targetHumans = 1): array
     {

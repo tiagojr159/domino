@@ -144,3 +144,12 @@
  .table-count-marker.left .count-rect,.table-count-marker.right .count-rect{width:20px;height:6px}
  .table-count-marker.active .count-rect{border-color:#d8efa3;background:linear-gradient(135deg,#d6ec9d,#8dca82);box-shadow:0 0 8px #cae99599}
 }
+
+/* Increase the played-tile zoom on narrow screens and use the table height to center short chains. */
+@media(max-width:560px){
+ .board-pieces.mobile-chain .board-canvas{min-height:0}
+ .board-pieces.mobile-chain .board-domino{width:52px;height:26px}
+ .board-pieces.mobile-chain .board-domino .domino,.board-pieces.mobile-chain .board-domino .domino.double-domino{width:52px!important;height:26px!important}
+ .board-pieces.mobile-chain .board-domino .pip{width:6.5px;height:6.5px}
+ .board-pieces.mobile-chain .board-domino.vertical{width:26px;height:52px}
+}
