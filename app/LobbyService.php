@@ -43,6 +43,27 @@ final class LobbyService
         return ['roomId' => $room['id']];
     }
 
+    public static function joinOpenRoom(array &$state, string $playerId, string $roomId): void
+    {
+        self::requireFreePlayer($state, $playerId);
+        $room = $state['rooms'][$roomId] ?? null;
+        if (!$room || !in_array($room['status'], ['playing', 'intermission'], true)) {
+            throw new DomainException('Essa partida nÃ£o estÃ¡ mais aberta.');
+        }
+        $seat = null;
+        foreach ($room['players'] as $index => $participant) {
+            if (($participant['type'] ?? '') === 'bot') { $seat = $index; break; }
+        }
+        if ($seat === null) throw new DomainException('NÃ£o hÃ¡ mais bots para substituir nesta partida.');
+        $member = ['id' => $playerId, 'name' => $state['players'][$playerId]['name']];
+        $state['rooms'][$roomId]['players'][$seat] = ['id' => $playerId, 'name' => $member['name'], 'type' => 'human'];
+        $state['rooms'][$roomId]['humanMembers'][] = $member;
+        if ((int)$room['round']['currentSeat'] === $seat) {
+            unset($state['rooms'][$roomId]['botTurnSeat'], $state['rooms'][$roomId]['botTurnAt']);
+        }
+        $state['players'][$playerId]['screen'] = 'game';
+    }
+
     public static function invite(array &$state, string $fromId, string $toId, int $targetHumans, int $targetScore): array
     {
         self::requirePlayer($state, $fromId);
@@ -206,6 +227,25 @@ final class LobbyService
         $state['players'][$playerId]['screen'] = 'lobby';
     }
 
+    public static function abandonRoom(array &$state, string $playerId): void
+    {
+        $room = self::activeRoom($state, $playerId);
+        if (!$room || !in_array($room['status'], ['playing', 'intermission'], true)) {
+            throw new DomainException('NÃ£o hÃ¡ uma partida ativa para abandonar.');
+        }
+        $seat = self::humanSeat($room, $playerId);
+        if ($seat === null) throw new DomainException('Esse assento nÃ£o pertence Ã  sua sessÃ£o.');
+        $roomId = $room['id'];
+        $state['rooms'][$roomId]['status'] = 'finished';
+        $state['rooms'][$roomId]['winnerTeam'] = 1 - ($seat % 2);
+        $state['rooms'][$roomId]['finishedAt'] = time();
+        $state['rooms'][$roomId]['closedFor'] ??= [];
+        $state['rooms'][$roomId]['closedFor'][] = $playerId;
+        unset($state['rooms'][$roomId]['botTurnSeat'], $state['rooms'][$roomId]['botTurnAt']);
+        RankingService::recordMatch($state, $state['rooms'][$roomId]);
+        $state['players'][$playerId]['screen'] = 'home';
+    }
+
     public static function currentState(array &$state, string $playerId): array
     {
         self::requirePlayer($state, $playerId);
@@ -222,6 +262,21 @@ final class LobbyService
         unset($room);
 
         $room = self::activeRoom($state, $playerId);
+        $openRooms = [];
+        foreach ($state['rooms'] as $candidate) {
+            if (!in_array($candidate['status'], ['playing', 'intermission'], true)) continue;
+            $botSeats = array_filter($candidate['players'], static fn(array $participant): bool => ($participant['type'] ?? '') === 'bot');
+            if (!$botSeats) continue;
+            $openRooms[] = [
+                'id' => $candidate['id'],
+                'players' => array_map(static fn(array $participant): string => $participant['name'], $candidate['players']),
+                'openSeats' => count($botSeats),
+                'score' => $candidate['score'],
+                'targetScore' => $candidate['targetScore'],
+                'roundNumber' => $candidate['round']['number'],
+            ];
+        }
+        usort($openRooms, static fn(array $a, array $b): int => strcmp($a['id'], $b['id']));
         foreach ($state['invites'] as &$pending) {
             if (($pending['status'] ?? '') !== 'pending' || !$room) continue;
             if ($pending['toId'] === $playerId || ($pending['fromId'] === $playerId && ($pending['roomId'] ?? null) !== $room['id'])) {
@@ -268,6 +323,7 @@ final class LobbyService
             'screen' => $room ? ($room['status'] === 'waiting' ? 'waiting' : ($room['status'] === 'finished' ? 'finished' : 'game')) : ($state['players'][$playerId]['screen'] ?? 'home'),
             'room' => $room ? self::publicRoom($room, $playerId, $state) : null,
             'availablePlayers' => $available,
+            'openRooms' => $openRooms,
             'incomingInvites' => $incoming,
             'outgoingInvites' => $outgoing,
             'ranking' => array_slice($state['ranking'], 0, 10),
@@ -297,6 +353,7 @@ final class LobbyService
                 'isTurn' => $room['status'] === 'playing' && $room['round']['currentSeat'] === $seat,
                 'isThinking' => $seat === $thinkingSeat,
                 'thinkDeadline' => $seat === $thinkingSeat ? $thinkDeadline : null,
+                'turnDeadline' => $seat === $currentSeat && $room['status'] === 'playing' && isset($room['botTurnAt']) ? (int)round((float)$room['botTurnAt'] * 1000) : null,
             ];
         }
         if ($room['status'] === 'waiting') {

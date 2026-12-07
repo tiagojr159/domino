@@ -21,6 +21,8 @@
   let boardScrollTop = 0;
   let lastBoardSignature = '';
   let celebratedRoundKey = '';
+  let roundShuffleKey = '';
+  let roundShuffleStartedAt = 0;
   let scoreSnapshot = {roomId: '', a: null, b: null};
 
   const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
@@ -84,6 +86,13 @@
     }
     const room = next.room;
     const roundResult = room?.roundResult;
+    if (roundResult && room.status === 'intermission') {
+      const key = `${room.id}:${room.roundNumber}`;
+      if (key !== roundShuffleKey) {
+        roundShuffleKey = key;
+        roundShuffleStartedAt = Date.now();
+      }
+    }
     if (roundResult?.winnerSeat !== null && roundResult?.winnerSeat !== undefined
       && roundResult.winnerTeam === room.mySeat % 2) {
       const roundKey = `${room.id}:${room.roundNumber}:${roundResult.winnerSeat}`;
@@ -241,6 +250,7 @@
   function renderLobby(state) {
     const incoming = state.incomingInvites || [];
     const available = state.availablePlayers || [];
+    const openRooms = state.openRooms || [];
     const outgoing = state.outgoingInvites || [];
     const target = Number(document.querySelector('[data-preserve="humans"]')?.value || 2);
     const score = Number(document.querySelector('[data-preserve="lobby-score"]')?.value || 6);
@@ -250,6 +260,7 @@
       <div class="lobby-layout"><section class="panel lobby-main"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><h2 class="panel-heading">Jogadores disponíveis</h2><p class="panel-description" style="margin-bottom:0">Selecione qualquer pessoa online para enviar um convite.</p></div><div class="online-count">● ${available.length} online</div></div>
         <div class="inline-settings"><div><label class="field-label" for="human-count">Jogadores humanos</label><select class="select-input" id="human-count" data-preserve="humans">${[2,3,4].map(n=>`<option value="${n}" ${n===target?'selected':''}>${n} jogadores</option>`).join('')}</select></div><div><label class="field-label" for="lobby-score">Pontos para vencer</label><select class="select-input" id="lobby-score" data-preserve="lobby-score">${[1,2,3,4,6,8,10,12,15,20,25,30].map(n=>`<option value="${n}" ${n===score?'selected':''}>${n} pontos</option>`).join('')}</select></div></div>
         <div class="player-list">${available.length ? available.map(player => `<div class="player-row"><div class="player-identity"><span class="avatar">${initials(player.name)}</span><div><div class="player-name">${esc(player.name)}</div><div class="player-meta">${player.stats?.wins || 0} vitórias · ${player.stats?.matches || 0} partidas</div></div></div><button class="button button-secondary button-small" data-action="invite" data-id="${esc(player.id)}">Convidar</button></div>`).join('') : `<div class="empty-state">Ninguém disponível por enquanto.<br>Deixe esta tela aberta e convide alguém quando aparecer.</div>`}</div>
+        <section class="open-rooms"><div class="open-rooms-heading"><h3>Partidas abertas</h3><span>${openRooms.length} ${openRooms.length===1?'partida':'partidas'}</span></div><div class="open-room-list">${openRooms.length?openRooms.map(room=>`<article class="open-room-card"><div class="open-room-info"><strong>${room.players.map(name=>esc(name)).join(' · ')}</strong><small>Rodada ${room.roundNumber} · ${room.score[0]} × ${room.score[1]} · ${room.openSeats} ${room.openSeats===1?'vaga':'vagas'} de bot</small></div><button class="button button-primary button-small" data-action="join-room" data-id="${esc(room.id)}">Entrar</button></article>`).join(''):'<div class="empty-state">Nenhuma partida com vaga de bot no momento.</div>'}</div></section>
       </section><aside class="lobby-side"><section class="panel side-panel"><div class="section-label">Seu desempenho</div>${renderRanking(state.ranking, state.player.id)}</section><section class="panel side-panel"><div class="section-label">Últimas partidas</div>${renderRecent(state.recentResults)}</section>${outgoing.length ? `<section class="panel side-panel"><div class="section-label">Convites enviados</div>${outgoing.map(item=>`<div class="outgoing-note">Aguardando <strong>${esc(item.toName)}</strong>…</div>`).join('')}</section>` : ''}</aside></div>
     </section>`;
   }
@@ -283,8 +294,8 @@
     const teamLabel = seat.seat % 2 === room.mySeat % 2 ? 'Sua equipe' : 'Adversários';
     const remaining = Math.max(0, Number(seat.handCount) || 0);
     const backs = remaining ? `<div class="mini-backs" role="img" aria-label="${remaining} pedras restantes">${Array.from({length:remaining},()=>'<i class="mini-back" aria-hidden="true"></i>').join('')}</div>` : '';
-    const turnDetail = seat.isThinking
-      ? `<small class="bot-thinking">Pensando para jogar · <span class="bot-countdown" data-deadline="${Number(seat.thinkDeadline)}">5</span>s</small>`
+    const turnDetail = currentTurn && seat.turnDeadline
+      ? `<small class="bot-thinking">${seat.type === 'bot' ? 'Pensando para jogar' : (seat.isYou ? 'Sua vez · ' : 'Tempo para jogar · ')}<span class="bot-countdown" data-deadline="${Number(seat.turnDeadline)}">${seat.type === 'bot' ? 5 : 30}</span>s</small>`
       : currentTurn
         ? `<small class="bot-thinking">Sua vez de jogar</small>`
         : `<small>${teamLabel}${seat.online?'':' · reconectando'}</small>`;
@@ -305,9 +316,11 @@
     const label = `${seat.name}: ${count} ${count === 1 ? 'pedra restante' : 'pedras restantes'}`;
     return `<div class="table-count-marker ${position}${seat.isTurn || seat.isThinking ? ' active' : ''}" role="img" aria-label="${esc(label)}">${Array.from({length:count},()=>'<i class="count-rect" aria-hidden="true"></i>').join('')}</div>`;
   }
-  function boardTile(entry,index,arriving) {
+  function boardTile(entry,index,arriving,shuffleElapsed=0,tileCount=1) {
     const [a,b] = entry.oriented || [entry.tile.a,entry.tile.b];
-    return `<div class="board-domino ${arriving?'arriving':''}" data-key="${esc(entry.tile.key)}" style="--delay:${Math.min(index,12)*.018}s" title="${esc(entry.name)} jogou ${entry.tile.a}|${entry.tile.b}" aria-label="Pedra ${entry.tile.a} e ${entry.tile.b}, jogada por ${esc(entry.name)}">${tileMarkup(a,b)}</div>`;
+    const stagger = tileCount > 1 ? Math.round(index * 1400 / (tileCount - 1)) : 0;
+    const shuffleOffset = index * 47 % 13;
+    return `<div class="board-domino ${arriving?'arriving':''}" data-key="${esc(entry.tile.key)}" style="--delay:${Math.min(index,12)*.018}s;--shuffle-delay:calc(-${shuffleElapsed}ms + ${stagger}ms);--shuffle-duration:${5000-stagger}ms;--shuffle-x:${(shuffleOffset-6)*7}px;--shuffle-y:${((index*31)%9-4)*6}px;--shuffle-rotate:${(index*19)%71-35}deg" title="${esc(entry.name)} jogou ${entry.tile.a}|${entry.tile.b}" aria-label="Pedra ${entry.tile.a} e ${entry.tile.b}, jogada por ${esc(entry.name)}">${tileMarkup(a,b)}</div>`;
   }
   function layoutBoard() {
     const pieces = app.querySelector('.board-pieces');
@@ -324,78 +337,63 @@
       tile.style.top = '';
       tile.classList.remove('vertical', 'reverse');
     });
-
-    if (window.matchMedia('(max-width: 560px)').matches) {
-      const cell = 26;
-      const columns = Math.max(8, Math.floor(pieces.clientWidth / cell));
-      const runLength = Math.max(2, Math.floor((columns - 1) / 2));
-      const canvas = document.createElement('div');
-      canvas.className = 'board-canvas';
-      pieces.replaceChildren(canvas);
-      let index = 0;
-      let direction = 1;
-      let firstCellX = 1;
-      let rowY = 0;
-      let maxCellX = 1;
-      let maxCellY = 1;
-
-      while (index < tiles.length) {
-        const count = Math.min(runLength, tiles.length - index);
-        for (let offset = 0; offset < count; offset++) {
-          const tile = tiles[index++];
-          const tileLeftCell = direction > 0 ? firstCellX : firstCellX - 1;
-          tile.classList.toggle('reverse', direction < 0);
-          tile.style.left = `${tileLeftCell * cell}px`;
-          tile.style.top = `${rowY * cell}px`;
-          canvas.appendChild(tile);
-          maxCellX = Math.max(maxCellX, tileLeftCell + 2);
-          maxCellY = Math.max(maxCellY, rowY + 1);
-          firstCellX += direction * 2;
-        }
-        if (index < tiles.length) {
-          const endCellX = firstCellX - direction;
-          const turn = tiles[index++];
-          turn.classList.add('vertical');
-          turn.style.left = `${endCellX * cell}px`;
-          turn.style.top = `${(rowY + 1) * cell}px`;
-          canvas.appendChild(turn);
-          maxCellX = Math.max(maxCellX, endCellX + 1);
-          maxCellY = Math.max(maxCellY, rowY + 3);
-          rowY += 2;
-          direction *= -1;
-          firstCellX = endCellX + direction;
-        }
-      }
-      canvas.style.width = `${Math.max(pieces.clientWidth, maxCellX * cell)}px`;
-      const canvasHeight = maxCellY * cell;
-      canvas.style.height = `${canvasHeight}px`;
-      canvas.style.marginTop = `${Math.max(0, Math.floor((pieces.clientHeight - canvasHeight) / 2))}px`;
-      pieces.classList.add('mobile-chain');
-      pieces.addEventListener('scroll', () => {
-        boardScrollLeft = pieces.scrollLeft;
-        boardScrollTop = pieces.scrollTop;
-      }, {passive: true});
-      if (boardChanged) {
-        pieces.scrollLeft = newFirstKey !== oldFirstKey && oldFirstKey ? 0 : pieces.scrollWidth;
-        pieces.scrollTop = newFirstKey !== oldFirstKey && oldFirstKey ? 0 : pieces.scrollHeight;
-      } else {
-        pieces.scrollLeft = boardScrollLeft;
-        pieces.scrollTop = boardScrollTop;
-      }
-      return;
-    }
-
-    pieces.classList.remove('mobile-chain');
-    const gap = Number.parseFloat(getComputedStyle(pieces).rowGap) || 3;
-    const available = pieces.clientWidth;
-    const widest = Math.max(...tiles.map(tile => tile.querySelector('.domino')?.getBoundingClientRect().width || 43));
-    const perRow = Math.max(2, Math.floor((available + gap) / (widest + gap)));
+    const cell = window.matchMedia('(max-width: 560px)').matches ? 34 : 32;
+    const columns = Math.max(8, Math.floor(pieces.clientWidth / cell));
+    const runLength = Math.max(2, Math.floor((columns - 1) / 2));
+    const canvas = document.createElement('div');
+    canvas.className = 'board-canvas';
     pieces.replaceChildren();
-    for (let offset = 0, rowNumber = 0; offset < tiles.length; offset += perRow, rowNumber++) {
-      const row = document.createElement('div');
-      row.className = `board-row${rowNumber % 2 ? ' reverse' : ''}`;
-      tiles.slice(offset, offset + perRow).forEach(tile => row.appendChild(tile));
-      pieces.appendChild(row);
+    pieces.appendChild(canvas);
+    let index = 0;
+    let direction = 1;
+    let firstCellX = 1;
+    let rowY = 0;
+    let maxCellX = 1;
+    let maxCellY = 1;
+
+    while (index < tiles.length) {
+      const count = Math.min(runLength, tiles.length - index);
+      for (let offset = 0; offset < count; offset++) {
+        const tile = tiles[index++];
+        const tileLeftCell = direction > 0 ? firstCellX : firstCellX - 1;
+        tile.classList.toggle('reverse', direction < 0);
+        tile.style.left = `${tileLeftCell * cell}px`;
+        tile.style.top = `${rowY * cell}px`;
+        canvas.appendChild(tile);
+        maxCellX = Math.max(maxCellX, tileLeftCell + 2);
+        maxCellY = Math.max(maxCellY, rowY + 1);
+        firstCellX += direction * 2;
+      }
+      if (index < tiles.length) {
+        const endCellX = firstCellX - direction;
+        const turn = tiles[index++];
+        turn.classList.add('vertical');
+        turn.style.left = `${endCellX * cell}px`;
+        turn.style.top = `${(rowY + 1) * cell}px`;
+        canvas.appendChild(turn);
+        maxCellX = Math.max(maxCellX, endCellX + 1);
+        maxCellY = Math.max(maxCellY, rowY + 3);
+        rowY += 2;
+        direction *= -1;
+        firstCellX = endCellX + direction;
+      }
+    }
+    canvas.style.width = `${Math.max(pieces.clientWidth, maxCellX * cell)}px`;
+    const canvasHeight = maxCellY * cell;
+    canvas.style.height = `${canvasHeight}px`;
+    canvas.style.marginTop = `${Math.max(0, Math.floor((pieces.clientHeight - canvasHeight) / 2))}px`;
+    pieces.classList.add('chain-layout');
+    pieces.classList.remove('mobile-chain');
+    pieces.addEventListener('scroll', () => {
+      boardScrollLeft = pieces.scrollLeft;
+      boardScrollTop = pieces.scrollTop;
+    }, {passive: true});
+    if (boardChanged) {
+      pieces.scrollLeft = newFirstKey !== oldFirstKey && oldFirstKey ? 0 : pieces.scrollWidth;
+      pieces.scrollTop = newFirstKey !== oldFirstKey && oldFirstKey ? 0 : pieces.scrollHeight;
+    } else {
+      pieces.scrollLeft = boardScrollLeft;
+      pieces.scrollTop = boardScrollTop;
     }
   }
   function getEndAction(side, room) {
@@ -431,13 +429,16 @@
     animatedHandRound = roundKey;
     animatedBoardRound = roundKey;
     previousBoardKeys = new Set((room.board||[]).map(entry=>entry.tile.key));
+    const roundShuffleActive = room.status === 'intermission' && !!room.roundResult
+      && roundShuffleKey === roundKey && Date.now() - roundShuffleStartedAt < 5000;
+    const shuffleElapsed = roundShuffleActive ? Date.now() - roundShuffleStartedAt : 0;
     const isTurn = room.status==='playing' && room.currentSeat===mySeat;
     const legal = room.legalOptions || {};
     const hand = room.ownHand || [];
     if (selectedTile && !legal[selectedTile]) selectedTile = null;
     const otherSeats = room.seats.map(seat=>seatMarkup(seat,room)).join('');
     const countMarkers = room.seats.map(seat=>handCountMarkerMarkup(seat,room)).join('');
-    const board = room.board?.length ? room.board.map((entry,index)=>boardTile(entry,index,arrivingKeys.has(entry.tile.key))).join('') : `<div class="board-empty">A mesa espera a primeira pedra.<small>O maior carroção da rodada abre o jogo.</small></div>`;
+    const board = room.board?.length ? room.board.map((entry,index)=>boardTile(entry,index,arrivingKeys.has(entry.tile.key),shuffleElapsed,room.board.length)).join('') : `<div class="board-empty">A mesa espera a primeira pedra.<small>O maior carroção da rodada abre o jogo.</small></div>`;
     const handTiles = hand.map((tile,index)=>{
       const sides = legal[tile.key] || [];
       const legalClass = sides.length?'legal':'not-legal';
@@ -456,12 +457,13 @@
     const resultPanel = room.status==='finished' ? `<div class="finish-panel"><div class="eyebrow">Partida concluída · ${room.score[0]} × ${room.score[1]}</div><h2>${room.winnerTeam===myTeam?'Boa partida — sua equipe venceu!':room.winnerTeam===null?'A partida terminou empatada.':'Fim de jogo. Vamos para a próxima?'}</h2><p>${room.winnerTeam===myTeam?'Seus pontos foram registrados no ranking.':'A pontuação da partida foi salva no histórico.'}</p><div class="finish-actions"><button class="button button-primary" data-action="leave-room">Voltar ao lobby</button><button class="button button-secondary" data-action="new-solo">Nova partida com bots</button></div></div>`:'';
     return `<section class="screen game-screen">
         ${resultPanel}
-      <div class="game-table" aria-label="Mesa de dominó">${otherSeats}<div class="table-hand-counts" aria-label="Pedras restantes por jogador">${countMarkers}</div><div class="table-seat center"><div class="board-zone"><div class="board-pieces">${board}</div><div class="board-values"><span>← ${room.leftEnd===null?'—':room.leftEnd}</span><span>${room.rightEnd===null?'—':room.rightEnd} →</span></div></div>${dropActions?`<div class="side-actions">${dropActions}</div>`:''}</div></div>
+      <div class="game-topline"><div class="game-title-wrap"><h2 class="display-title">Placar da partida</h2><span class="round-label">Rodada ${room.roundNumber||1}</span></div><div class="scoreboard" aria-label="Placar: Equipe A ${room.score[0]}, Equipe B ${room.score[1]}"><div class="score-team team-a"><span>Equipe A</span><strong>${room.score[0]}</strong></div><span class="score-separator">×</span><div class="score-team team-b"><span>Equipe B</span><strong>${room.score[1]}</strong></div></div></div>
+      <div class="game-table" aria-label="Mesa de dominó">${otherSeats}<div class="table-hand-counts" aria-label="Pedras restantes por jogador">${countMarkers}</div><div class="table-seat center"><div class="board-zone"><div class="board-pieces ${roundShuffleActive?'round-shuffling':''}">${board}</div><div class="board-values"><span>← ${room.leftEnd===null?'—':room.leftEnd}</span><span>${room.rightEnd===null?'—':room.rightEnd} →</span></div></div>${dropActions?`<div class="side-actions">${dropActions}</div>`:''}</div></div>
       ${room.status!=='finished'&&room.roundResult?roundMessage(room):''}
       <section class="hand-area"><div class="hand-heading"><strong>Sua mão</strong><span>${hand.length} ${hand.length===1?'pedra':'pedras'}</span></div><div class="hand">${handTiles||'<span class="subtle">Você bateu nesta rodada.</span>'}</div><div class="hand-help">${esc(helper)}</div>
         ${isTurn&&room.canPass?'<div class="game-actions"><button class="button button-secondary pass-button" data-action="pass">Passar a vez</button></div>':''}
       </section>
-      <div class="game-bottom"><div class="event-strip">${eventSummary(room)}</div><div class="sound-hint">${room.status==='finished'?'Resultado salvo no ranking.':'As jogadas são validadas pelo servidor.'}</div></div>
+      <div class="game-bottom"><div class="event-strip">${eventSummary(room)}</div>${room.status==='finished'?'<div class="sound-hint">Resultado salvo no ranking.</div>':'<button class="button button-danger button-small" data-action="abandon">Abandonar partida</button>'}</div>
     </section>`;
   }
 
@@ -490,6 +492,10 @@
       if (response) showToast('Convite enviado.');
       return;
     }
+    if (action === 'join-room') {
+      await perform('join_room', {roomId: button.dataset.id});
+      return;
+    }
     if (action === 'answer') return perform('answer_invite', {inviteId: button.dataset.id, accept: button.dataset.accept === '1'});
     if (action === 'start-room') return perform('start_room');
     if (action === 'play-side') {
@@ -499,6 +505,7 @@
       return;
     }
     if (action === 'pass') return perform('pass');
+    if (action === 'abandon') return perform('abandon');
     if (action === 'leave-room') return perform('leave_room');
     if (action === 'new-solo') {
       try {

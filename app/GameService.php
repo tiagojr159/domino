@@ -4,6 +4,7 @@ declare(strict_types=1);
 final class GameService
 {
     private const BOT_THINK_SECONDS = 5;
+    private const HUMAN_TURN_SECONDS = 30;
 
     public static function create(array $humanMembers, string $mode, int $targetScore, int $targetHumans = 1): array
     {
@@ -52,7 +53,9 @@ final class GameService
     public static function advance(array &$room, array &$state): void
     {
         if ($room['status'] === 'intermission' && ($room['nextRoundAt'] ?? PHP_INT_MAX) <= time()) {
-            $room['round'] = DominoGame::newRound($room['players'], $room['round']['number'] + 1);
+            $previousResult = $room['round']['roundResult'] ?? null;
+            $winnerSeat = isset($previousResult['winnerSeat']) ? (int)$previousResult['winnerSeat'] : null;
+            $room['round'] = DominoGame::newRound($room['players'], $room['round']['number'] + 1, $winnerSeat);
             $room['status'] = 'playing';
             $room['nextRoundAt'] = null;
             unset($room['botTurnSeat'], $room['botTurnAt']);
@@ -91,18 +94,10 @@ final class GameService
     {
         $seat = (int)$room['round']['currentSeat'];
         $participant = $room['players'][$seat];
-        $isAutomated = $participant['type'] === 'bot';
-        if (!$isAutomated) {
-            $person = $state['players'][$participant['id']] ?? null;
-            $isAutomated = !$person || (time() - (int)($person['lastSeen'] ?? 0)) > 45;
-        }
-        if (!$isAutomated) {
-            unset($room['botTurnSeat'], $room['botTurnAt']);
-            return null;
-        }
+        $seconds = $participant['type'] === 'bot' ? self::BOT_THINK_SECONDS : self::HUMAN_TURN_SECONDS;
         if (($room['botTurnSeat'] ?? null) !== $seat || !isset($room['botTurnAt'])) {
             $room['botTurnSeat'] = $seat;
-            $room['botTurnAt'] = microtime(true) + self::BOT_THINK_SECONDS;
+            $room['botTurnAt'] = microtime(true) + $seconds;
         }
         return $seat;
     }
@@ -140,7 +135,7 @@ final class GameService
             RankingService::recordMatch($state, $room);
         } else {
             $room['status'] = 'intermission';
-            $room['nextRoundAt'] = time() + 3;
+            $room['nextRoundAt'] = time() + 5;
         }
     }
 }

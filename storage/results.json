@@ -1,1 +1,20 @@
-[]
+[
+    {
+        "id": "e308936a811ce43959d2",
+        "mode": "solo",
+        "endedAt": 1796659312,
+        "winnerTeam": 0,
+        "score": [
+            8,
+            5
+        ],
+        "players": [
+            {
+                "id": "e5295174cad5a3b6bc6ab83833a41536",
+                "name": "tiago",
+                "seat": 0,
+                "team": 0
+            }
+        ]
+    }
+]

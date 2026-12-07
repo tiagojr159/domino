@@ -2,7 +2,7 @@
     "e308936a811ce43959d2": {
         "id": "e308936a811ce43959d2",
         "mode": "solo",
-        "status": "playing",
+        "status": "finished",
         "ownerId": "e5295174cad5a3b6bc6ab83833a41536",
         "humanMembers": [
             {
@@ -13,8 +13,8 @@
         "targetHumans": 1,
         "targetScore": 6,
         "score": [
-            0,
-            1
+            8,
+            5
         ],
         "players": [
             {
@@ -39,100 +39,76 @@
             }
         ],
         "round": {
-            "number": 2,
+            "number": 11,
             "hands": [
                 [
                     {
-                        "key": "2-3",
+                        "key": "0-2",
+                        "a": 0,
+                        "b": 2
+                    }
+                ],
+                [
+                    {
+                        "key": "4-6",
+                        "a": 4,
+                        "b": 6
+                    }
+                ],
+                [],
+                [
+                    {
+                        "key": "2-2",
                         "a": 2,
-                        "b": 3
+                        "b": 2
                     },
-                    {
-                        "key": "1-3",
-                        "a": 1,
-                        "b": 3
-                    }
-                ],
-                [
-                    {
-                        "key": "1-5",
-                        "a": 1,
-                        "b": 5
-                    },
-                    {
-                        "key": "3-3",
-                        "a": 3,
-                        "b": 3
-                    }
-                ],
-                [
                     {
                         "key": "0-0",
                         "a": 0,
                         "b": 0
                     },
                     {
-                        "key": "3-6",
+                        "key": "3-3",
                         "a": 3,
-                        "b": 6
-                    }
-                ],
-                [
-                    {
-                        "key": "1-2",
-                        "a": 1,
-                        "b": 2
+                        "b": 3
                     }
                 ]
             ],
             "dorme": [
                 {
-                    "key": "4-4",
-                    "a": 4,
+                    "key": "2-4",
+                    "a": 2,
                     "b": 4
                 },
                 {
-                    "key": "2-5",
-                    "a": 2,
-                    "b": 5
-                },
-                {
-                    "key": "0-6",
-                    "a": 0,
+                    "key": "3-6",
+                    "a": 3,
                     "b": 6
                 },
                 {
-                    "key": "0-2",
+                    "key": "5-5",
+                    "a": 5,
+                    "b": 5
+                },
+                {
+                    "key": "0-3",
                     "a": 0,
-                    "b": 2
+                    "b": 3
                 }
             ],
             "board": [
                 {
                     "tile": {
-                        "key": "3-4",
-                        "a": 3,
-                        "b": 4
-                    },
-                    "oriented": [
-                        3,
-                        4
-                    ],
-                    "side": "left",
-                    "seat": 2
-                },
-                {
-                    "tile": {
-                        "key": "4-6",
-                        "a": 4,
+                        "key": "0-6",
+                        "a": 0,
                         "b": 6
                     },
                     "oriented": [
-                        4,
+                        0,
                         6
                     ],
                     "side": "left",
-                    "seat": 2
+                    "seat": 0
                 },
                 {
                     "tile": {
@@ -145,136 +121,19 @@
                         1
                     ],
                     "side": "left",
-                    "seat": 3
-                },
-                {
-                    "tile": {
-                        "key": "1-4",
-                        "a": 1,
-                        "b": 4
-                    },
-                    "oriented": [
-                        1,
-                        4
-                    ],
-                    "side": "left",
-                    "seat": 1
-                },
-                {
-                    "tile": {
-                        "key": "4-5",
-                        "a": 4,
-                        "b": 5
-                    },
-                    "oriented": [
-                        4,
-                        5
-                    ],
-                    "side": "left",
-                    "seat": 3
-                },
-                {
-                    "tile": {
-                        "key": "5-5",
-                        "a": 5,
-                        "b": 5
-                    },
-                    "oriented": [
-                        5,
-                        5
-                    ],
-                    "side": "left",
                     "seat": 2
                 },
                 {
                     "tile": {
-                        "key": "5-6",
-                        "a": 5,
-                        "b": 6
-                    },
-                    "oriented": [
-                        5,
-                        6
-                    ],
-                    "side": "left",
-                    "seat": 1
-                },
-                {
-                    "tile": {
-                        "key": "6-6",
-                        "a": 6,
-                        "b": 6
-                    },
-                    "oriented": [
-                        6,
-                        6
-                    ],
-                    "side": "right",
-                    "seat": 0
-                },
-                {
-                    "tile": {
-                        "key": "2-6",
-                        "a": 2,
-                        "b": 6
-                    },
-                    "oriented": [
-                        6,
-                        2
-                    ],
-                    "side": "right",
-                    "seat": 0
-                },
-                {
-                    "tile": {
-                        "key": "2-2",
-                        "a": 2,
-                        "b": 2
-                    },
-                    "oriented": [
-                        2,
-                        2
-                    ],
-                    "side": "right",
-                    "seat": 0
-                },
-                {
-                    "tile": {
-                        "key": "2-4",
-                        "a": 2,
-                        "b": 4
-                    },
-                    "oriented": [
-                        2,
-                        4
-                    ],
-                    "side": "right",
-                    "seat": 3
-                },
-                {
-                    "tile": {
-                        "key": "0-4",
-                        "a": 0,
-                        "b": 4
-                    },
-                    "oriented": [
-                        4,
-                        0
-                    ],
-                    "side": "right",
-                    "seat": 0
-                },
-                {
-                    "tile": {
-                        "key": "0-5",
-                        "a": 0,
+                        "key": "1-5",
+                        "a": 1,
                         "b": 5
                     },
                     "oriented": [
-                        0,
+                        1,
                         5
                     ],
-                    "side": "right",
+                    "side": "left",
                     "seat": 1
                 },
                 {
@@ -287,17 +146,147 @@
                         5,
                         3
                     ],
+                    "side": "left",
+                    "seat": 2
+                },
+                {
+                    "tile": {
+                        "key": "1-3",
+                        "a": 1,
+                        "b": 3
+                    },
+                    "oriented": [
+                        3,
+                        1
+                    ],
+                    "side": "left",
+                    "seat": 0
+                },
+                {
+                    "tile": {
+                        "key": "1-2",
+                        "a": 1,
+                        "b": 2
+                    },
+                    "oriented": [
+                        1,
+                        2
+                    ],
+                    "side": "left",
+                    "seat": 1
+                },
+                {
+                    "tile": {
+                        "key": "2-6",
+                        "a": 2,
+                        "b": 6
+                    },
+                    "oriented": [
+                        2,
+                        6
+                    ],
+                    "side": "left",
+                    "seat": 2
+                },
+                {
+                    "tile": {
+                        "key": "6-6",
+                        "a": 6,
+                        "b": 6
+                    },
+                    "oriented": [
+                        6,
+                        6
+                    ],
+                    "side": "left",
+                    "seat": 1
+                },
+                {
+                    "tile": {
+                        "key": "5-6",
+                        "a": 5,
+                        "b": 6
+                    },
+                    "oriented": [
+                        6,
+                        5
+                    ],
+                    "side": "left",
+                    "seat": 0
+                },
+                {
+                    "tile": {
+                        "key": "4-5",
+                        "a": 4,
+                        "b": 5
+                    },
+                    "oriented": [
+                        5,
+                        4
+                    ],
+                    "side": "left",
+                    "seat": 3
+                },
+                {
+                    "tile": {
+                        "key": "4-4",
+                        "a": 4,
+                        "b": 4
+                    },
+                    "oriented": [
+                        4,
+                        4
+                    ],
                     "side": "right",
                     "seat": 2
                 },
                 {
                     "tile": {
-                        "key": "0-3",
-                        "a": 0,
+                        "key": "3-4",
+                        "a": 3,
+                        "b": 4
+                    },
+                    "oriented": [
+                        4,
+                        3
+                    ],
+                    "side": "right",
+                    "seat": 3
+                },
+                {
+                    "tile": {
+                        "key": "2-3",
+                        "a": 2,
                         "b": 3
                     },
                     "oriented": [
                         3,
+                        2
+                    ],
+                    "side": "right",
+                    "seat": 0
+                },
+                {
+                    "tile": {
+                        "key": "2-5",
+                        "a": 2,
+                        "b": 5
+                    },
+                    "oriented": [
+                        2,
+                        5
+                    ],
+                    "side": "right",
+                    "seat": 2
+                },
+                {
+                    "tile": {
+                        "key": "0-5",
+                        "a": 0,
+                        "b": 5
+                    },
+                    "oriented": [
+                        5,
                         0
                     ],
                     "side": "right",
@@ -305,16 +294,29 @@
                 },
                 {
                     "tile": {
-                        "key": "0-1",
+                        "key": "0-4",
                         "a": 0,
-                        "b": 1
+                        "b": 4
                     },
                     "oriented": [
                         0,
-                        1
+                        4
                     ],
                     "side": "right",
                     "seat": 1
+                },
+                {
+                    "tile": {
+                        "key": "1-4",
+                        "a": 1,
+                        "b": 4
+                    },
+                    "oriented": [
+                        4,
+                        1
+                    ],
+                    "side": "right",
+                    "seat": 0
                 },
                 {
                     "tile": {
@@ -327,65 +329,52 @@
                         1
                     ],
                     "side": "right",
-                    "seat": 3
+                    "seat": 1
+                },
+                {
+                    "tile": {
+                        "key": "0-1",
+                        "a": 0,
+                        "b": 1
+                    },
+                    "oriented": [
+                        1,
+                        0
+                    ],
+                    "side": "right",
+                    "seat": 2
                 }
             ],
-            "leftEnd": 3,
-            "rightEnd": 1,
-            "currentSeat": 0,
-            "openingSeat": 0,
-            "openingTileKey": "6-6",
+            "leftEnd": 0,
+            "rightEnd": 0,
+            "currentSeat": 2,
+            "openingSeat": 2,
+            "openingTileKey": null,
+            "openingAnyTile": true,
             "passStreak": 0,
             "passHistory": [
                 {
-                    "seat": 2,
-                    "left": 1,
-                    "right": 2
+                    "seat": 3,
+                    "left": 5,
+                    "right": 4
                 },
                 {
-                    "seat": 1,
+                    "seat": 3,
                     "left": 6,
-                    "right": 2
-                },
-                {
-                    "seat": 0,
-                    "left": 4,
-                    "right": 0
+                    "right": 1
                 }
             ],
             "events": [
                 {
                     "type": "play",
-                    "seat": 0,
-                    "tile": {
-                        "key": "6-6",
-                        "a": 6,
-                        "b": 6
-                    },
-                    "side": "right",
-                    "at": 1796597278
-                },
-                {
-                    "type": "play",
-                    "seat": 1,
-                    "tile": {
-                        "key": "5-6",
-                        "a": 5,
-                        "b": 6
-                    },
-                    "side": "left",
-                    "at": 1796597278
-                },
-                {
-                    "type": "play",
                     "seat": 2,
                     "tile": {
-                        "key": "5-5",
-                        "a": 5,
-                        "b": 5
+                        "key": "4-4",
+                        "a": 4,
+                        "b": 4
                     },
-                    "side": "left",
-                    "at": 1796597278
+                    "side": "right",
+                    "at": 1796659217
                 },
                 {
                     "type": "play",
@@ -396,7 +385,643 @@
                         "b": 5
                     },
                     "side": "left",
-                    "at": 1796597278
+                    "at": 1796659223
+                },
+                {
+                    "type": "play",
+                    "seat": 0,
+                    "tile": {
+                        "key": "5-6",
+                        "a": 5,
+                        "b": 6
+                    },
+                    "side": "left",
+                    "at": 1796659224
+                },
+                {
+                    "type": "play",
+                    "seat": 1,
+                    "tile": {
+                        "key": "6-6",
+                        "a": 6,
+                        "b": 6
+                    },
+                    "side": "left",
+                    "at": 1796659230
+                },
+                {
+                    "type": "play",
+                    "seat": 2,
+                    "tile": {
+                        "key": "2-6",
+                        "a": 2,
+                        "b": 6
+                    },
+                    "side": "left",
+                    "at": 1796659236
+                },
+                {
+                    "type": "play",
+                    "seat": 3,
+                    "tile": {
+                        "key": "3-4",
+                        "a": 3,
+                        "b": 4
+                    },
+                    "side": "right",
+                    "at": 1796659241
+                },
+                {
+                    "type": "play",
+                    "seat": 0,
+                    "tile": {
+                        "key": "2-3",
+                        "a": 2,
+                        "b": 3
+                    },
+                    "side": "right",
+                    "at": 1796659247
+                },
+                {
+                    "type": "play",
+                    "seat": 1,
+                    "tile": {
+                        "key": "1-2",
+                        "a": 1,
+                        "b": 2
+                    },
+                    "side": "left",
+                    "at": 1796659253
+                },
+                {
+                    "type": "play",
+                    "seat": 2,
+                    "tile": {
+                        "key": "2-5",
+                        "a": 2,
+                        "b": 5
+                    },
+                    "side": "right",
+                    "at": 1796659258
+                },
+                {
+                    "type": "play",
+                    "seat": 3,
+                    "tile": {
+                        "key": "0-5",
+                        "a": 0,
+                        "b": 5
+                    },
+                    "side": "right",
+                    "at": 1796659263
+                },
+                {
+                    "type": "play",
+                    "seat": 0,
+                    "tile": {
+                        "key": "1-3",
+                        "a": 1,
+                        "b": 3
+                    },
+                    "side": "left",
+                    "at": 1796659266
+                },
+                {
+                    "type": "play",
+                    "seat": 1,
+                    "tile": {
+                        "key": "0-4",
+                        "a": 0,
+                        "b": 4
+                    },
+                    "side": "right",
+                    "at": 1796659272
+                },
+                {
+                    "type": "play",
+                    "seat": 2,
+                    "tile": {
+                        "key": "3-5",
+                        "a": 3,
+                        "b": 5
+                    },
+                    "side": "left",
+                    "at": 1796659277
+                },
+                {
+                    "type": "pass",
+                    "seat": 3,
+                    "at": 1796659282
+                },
+                {
+                    "type": "play",
+                    "seat": 0,
+                    "tile": {
+                        "key": "1-4",
+                        "a": 1,
+                        "b": 4
+                    },
+                    "side": "right",
+                    "at": 1796659284
+                },
+                {
+                    "type": "play",
+                    "seat": 1,
+                    "tile": {
+                        "key": "1-5",
+                        "a": 1,
+                        "b": 5
+                    },
+                    "side": "left",
+                    "at": 1796659289
+                },
+                {
+                    "type": "play",
+                    "seat": 2,
+                    "tile": {
+                        "key": "1-6",
+                        "a": 1,
+                        "b": 6
+                    },
+                    "side": "left",
+                    "at": 1796659294
+                },
+                {
+                    "type": "pass",
+                    "seat": 3,
+                    "at": 1796659299
+                },
+                {
+                    "type": "play",
+                    "seat": 0,
+                    "tile": {
+                        "key": "0-6",
+                        "a": 0,
+                        "b": 6
+                    },
+                    "side": "left",
+                    "at": 1796659301
+                },
+                {
+                    "type": "play",
+                    "seat": 1,
+                    "tile": {
+                        "key": "1-1",
+                        "a": 1,
+                        "b": 1
+                    },
+                    "side": "right",
+                    "at": 1796659307
+                },
+                {
+                    "type": "play",
+                    "seat": 2,
+                    "tile": {
+                        "key": "0-1",
+                        "a": 0,
+                        "b": 1
+                    },
+                    "side": "right",
+                    "at": 1796659312
+                },
+                {
+                    "type": "round_end",
+                    "result": {
+                        "winnerTeam": 0,
+                        "points": 3,
+                        "kind": "lá e ló",
+                        "winnerSeat": 2,
+                        "reason": "batida",
+                        "pipTotals": null
+                    },
+                    "at": 1796659312
+                }
+            ],
+            "status": "finished",
+            "roundResult": {
+                "winnerTeam": 0,
+                "points": 3,
+                "kind": "lá e ló",
+                "winnerSeat": 2,
+                "reason": "batida",
+                "pipTotals": null
+            }
+        },
+        "createdAt": 1796595406,
+        "nextRoundAt": null,
+        "winnerTeam": 0,
+        "finishedAt": 1796659312,
+        "roundEndedAt": 1796659312,
+        "closedFor": [
+            "e5295174cad5a3b6bc6ab83833a41536"
+        ]
+    },
+    "dd42d6bdbc7204739c8b": {
+        "id": "dd42d6bdbc7204739c8b",
+        "mode": "solo",
+        "status": "playing",
+        "ownerId": "3780bbfc1545f746c541c315ba8c0756",
+        "humanMembers": [
+            {
+                "id": "3780bbfc1545f746c541c315ba8c0756",
+                "name": "tiago"
+            }
+        ],
+        "targetHumans": 1,
+        "targetScore": 6,
+        "score": [
+            4,
+            0
+        ],
+        "players": [
+            {
+                "id": "3780bbfc1545f746c541c315ba8c0756",
+                "name": "tiago",
+                "type": "human"
+            },
+            {
+                "id": "bot-1",
+                "name": "Bot 2",
+                "type": "bot"
+            },
+            {
+                "id": "bot-2",
+                "name": "Bot 3",
+                "type": "bot"
+            },
+            {
+                "id": "bot-3",
+                "name": "Bot 4",
+                "type": "bot"
+            }
+        ],
+        "round": {
+            "number": 5,
+            "hands": [
+                [
+                    {
+                        "key": "1-3",
+                        "a": 1,
+                        "b": 3
+                    },
+                    {
+                        "key": "1-1",
+                        "a": 1,
+                        "b": 1
+                    },
+                    {
+                        "key": "2-3",
+                        "a": 2,
+                        "b": 3
+                    }
+                ],
+                [
+                    {
+                        "key": "1-4",
+                        "a": 1,
+                        "b": 4
+                    },
+                    {
+                        "key": "2-2",
+                        "a": 2,
+                        "b": 2
+                    },
+                    {
+                        "key": "1-6",
+                        "a": 1,
+                        "b": 6
+                    }
+                ],
+                [
+                    {
+                        "key": "0-3",
+                        "a": 0,
+                        "b": 3
+                    },
+                    {
+                        "key": "1-5",
+                        "a": 1,
+                        "b": 5
+                    },
+                    {
+                        "key": "3-3",
+                        "a": 3,
+                        "b": 3
+                    },
+                    {
+                        "key": "0-4",
+                        "a": 0,
+                        "b": 4
+                    }
+                ],
+                [
+                    {
+                        "key": "0-0",
+                        "a": 0,
+                        "b": 0
+                    },
+                    {
+                        "key": "4-4",
+                        "a": 4,
+                        "b": 4
+                    },
+                    {
+                        "key": "0-5",
+                        "a": 0,
+                        "b": 5
+                    }
+                ]
+            ],
+            "dorme": [
+                {
+                    "key": "3-4",
+                    "a": 3,
+                    "b": 4
+                },
+                {
+                    "key": "2-4",
+                    "a": 2,
+                    "b": 4
+                },
+                {
+                    "key": "1-2",
+                    "a": 1,
+                    "b": 2
+                },
+                {
+                    "key": "0-1",
+                    "a": 0,
+                    "b": 1
+                }
+            ],
+            "board": [
+                {
+                    "tile": {
+                        "key": "0-6",
+                        "a": 0,
+                        "b": 6
+                    },
+                    "oriented": [
+                        6,
+                        0
+                    ],
+                    "side": "left",
+                    "seat": 1
+                },
+                {
+                    "tile": {
+                        "key": "0-2",
+                        "a": 0,
+                        "b": 2
+                    },
+                    "oriented": [
+                        0,
+                        2
+                    ],
+                    "side": "left",
+                    "seat": 3
+                },
+                {
+                    "tile": {
+                        "key": "2-5",
+                        "a": 2,
+                        "b": 5
+                    },
+                    "oriented": [
+                        2,
+                        5
+                    ],
+                    "side": "left",
+                    "seat": 0
+                },
+                {
+                    "tile": {
+                        "key": "5-5",
+                        "a": 5,
+                        "b": 5
+                    },
+                    "oriented": [
+                        5,
+                        5
+                    ],
+                    "side": "left",
+                    "seat": 1
+                },
+                {
+                    "tile": {
+                        "key": "4-5",
+                        "a": 4,
+                        "b": 5
+                    },
+                    "oriented": [
+                        5,
+                        4
+                    ],
+                    "side": "left",
+                    "seat": 0
+                },
+                {
+                    "tile": {
+                        "key": "4-6",
+                        "a": 4,
+                        "b": 6
+                    },
+                    "oriented": [
+                        4,
+                        6
+                    ],
+                    "side": "right",
+                    "seat": 2
+                },
+                {
+                    "tile": {
+                        "key": "6-6",
+                        "a": 6,
+                        "b": 6
+                    },
+                    "oriented": [
+                        6,
+                        6
+                    ],
+                    "side": "right",
+                    "seat": 3
+                },
+                {
+                    "tile": {
+                        "key": "3-6",
+                        "a": 3,
+                        "b": 6
+                    },
+                    "oriented": [
+                        6,
+                        3
+                    ],
+                    "side": "right",
+                    "seat": 2
+                },
+                {
+                    "tile": {
+                        "key": "3-5",
+                        "a": 3,
+                        "b": 5
+                    },
+                    "oriented": [
+                        3,
+                        5
+                    ],
+                    "side": "right",
+                    "seat": 3
+                },
+                {
+                    "tile": {
+                        "key": "5-6",
+                        "a": 5,
+                        "b": 6
+                    },
+                    "oriented": [
+                        5,
+                        6
+                    ],
+                    "side": "right",
+                    "seat": 1
+                },
+                {
+                    "tile": {
+                        "key": "2-6",
+                        "a": 2,
+                        "b": 6
+                    },
+                    "oriented": [
+                        6,
+                        2
+                    ],
+                    "side": "right",
+                    "seat": 0
+                }
+            ],
+            "leftEnd": 6,
+            "rightEnd": 2,
+            "currentSeat": 3,
+            "openingSeat": 2,
+            "openingTileKey": null,
+            "openingAnyTile": true,
+            "passStreak": 1,
+            "passHistory": [
+                {
+                    "seat": 2,
+                    "left": 2,
+                    "right": 6
+                },
+                {
+                    "seat": 2,
+                    "left": 6,
+                    "right": 2
+                }
+            ],
+            "events": [
+                {
+                    "type": "play",
+                    "seat": 2,
+                    "tile": {
+                        "key": "4-6",
+                        "a": 4,
+                        "b": 6
+                    },
+                    "side": "right",
+                    "at": 1796660484
+                },
+                {
+                    "type": "play",
+                    "seat": 3,
+                    "tile": {
+                        "key": "6-6",
+                        "a": 6,
+                        "b": 6
+                    },
+                    "side": "right",
+                    "at": 1796660489
+                },
+                {
+                    "type": "play",
+                    "seat": 0,
+                    "tile": {
+                        "key": "4-5",
+                        "a": 4,
+                        "b": 5
+                    },
+                    "side": "left",
+                    "at": 1796660521
+                },
+                {
+                    "type": "play",
+                    "seat": 1,
+                    "tile": {
+                        "key": "5-5",
+                        "a": 5,
+                        "b": 5
+                    },
+                    "side": "left",
+                    "at": 1796660526
+                },
+                {
+                    "type": "play",
+                    "seat": 2,
+                    "tile": {
+                        "key": "3-6",
+                        "a": 3,
+                        "b": 6
+                    },
+                    "side": "right",
+                    "at": 1796660531
+                },
+                {
+                    "type": "play",
+                    "seat": 3,
+                    "tile": {
+                        "key": "3-5",
+                        "a": 3,
+                        "b": 5
+                    },
+                    "side": "right",
+                    "at": 1796660536
+                },
+                {
+                    "type": "play",
+                    "seat": 0,
+                    "tile": {
+                        "key": "2-5",
+                        "a": 2,
+                        "b": 5
+                    },
+                    "side": "left",
+                    "at": 1796660567
+                },
+                {
+                    "type": "play",
+                    "seat": 1,
+                    "tile": {
+                        "key": "5-6",
+                        "a": 5,
+                        "b": 6
+                    },
+                    "side": "right",
+                    "at": 1796660573
+                },
+                {
+                    "type": "pass",
+                    "seat": 2,
+                    "at": 1796660578
+                },
+                {
+                    "type": "play",
+                    "seat": 3,
+                    "tile": {
+                        "key": "0-2",
+                        "a": 0,
+                        "b": 2
+                    },
+                    "side": "left",
+                    "at": 1796660583
                 },
                 {
                     "type": "play",
@@ -407,163 +1032,34 @@
                         "b": 6
                     },
                     "side": "right",
-                    "at": 1796597325
+                    "at": 1796660614
                 },
                 {
                     "type": "play",
                     "seat": 1,
                     "tile": {
-                        "key": "1-4",
-                        "a": 1,
-                        "b": 4
-                    },
-                    "side": "left",
-                    "at": 1796597325
-                },
-                {
-                    "type": "pass",
-                    "seat": 2,
-                    "at": 1796597325
-                },
-                {
-                    "type": "play",
-                    "seat": 3,
-                    "tile": {
-                        "key": "1-6",
-                        "a": 1,
+                        "key": "0-6",
+                        "a": 0,
                         "b": 6
                     },
                     "side": "left",
-                    "at": 1796597325
-                },
-                {
-                    "type": "play",
-                    "seat": 0,
-                    "tile": {
-                        "key": "2-2",
-                        "a": 2,
-                        "b": 2
-                    },
-                    "side": "right",
-                    "at": 1796597336
+                    "at": 1796660619
                 },
                 {
                     "type": "pass",
-                    "seat": 1,
-                    "at": 1796597336
-                },
-                {
-                    "type": "play",
                     "seat": 2,
-                    "tile": {
-                        "key": "4-6",
-                        "a": 4,
-                        "b": 6
-                    },
-                    "side": "left",
-                    "at": 1796597336
-                },
-                {
-                    "type": "play",
-                    "seat": 3,
-                    "tile": {
-                        "key": "2-4",
-                        "a": 2,
-                        "b": 4
-                    },
-                    "side": "right",
-                    "at": 1796597336
-                },
-                {
-                    "type": "play",
-                    "seat": 0,
-                    "tile": {
-                        "key": "0-4",
-                        "a": 0,
-                        "b": 4
-                    },
-                    "side": "right",
-                    "at": 1796597465
-                },
-                {
-                    "type": "play",
-                    "seat": 1,
-                    "tile": {
-                        "key": "0-5",
-                        "a": 0,
-                        "b": 5
-                    },
-                    "side": "right",
-                    "at": 1796597465
-                },
-                {
-                    "type": "play",
-                    "seat": 2,
-                    "tile": {
-                        "key": "3-5",
-                        "a": 3,
-                        "b": 5
-                    },
-                    "side": "right",
-                    "at": 1796597465
-                },
-                {
-                    "type": "play",
-                    "seat": 3,
-                    "tile": {
-                        "key": "0-3",
-                        "a": 0,
-                        "b": 3
-                    },
-                    "side": "right",
-                    "at": 1796597465
-                },
-                {
-                    "type": "pass",
-                    "seat": 0,
-                    "at": 1796598435
-                },
-                {
-                    "type": "play",
-                    "seat": 1,
-                    "tile": {
-                        "key": "0-1",
-                        "a": 0,
-                        "b": 1
-                    },
-                    "side": "right",
-                    "at": 1796598446
-                },
-                {
-                    "type": "play",
-                    "seat": 2,
-                    "tile": {
-                        "key": "3-4",
-                        "a": 3,
-                        "b": 4
-                    },
-                    "side": "left",
-                    "at": 1796598456
-                },
-                {
-                    "type": "play",
-                    "seat": 3,
-                    "tile": {
-                        "key": "1-1",
-                        "a": 1,
-                        "b": 1
-                    },
-                    "side": "right",
-                    "at": 1796598467
+                    "at": 1796660625
                 }
             ],
             "status": "playing",
             "roundResult": null
         },
-        "createdAt": 1796595406,
+        "createdAt": 1796659478,
         "nextRoundAt": null,
         "winnerTeam": null,
         "finishedAt": null,
-        "roundEndedAt": 1796597252
+        "roundEndedAt": 1796660474,
+        "botTurnSeat": 3,
+        "botTurnAt": 1796660630.036875
     }
 }

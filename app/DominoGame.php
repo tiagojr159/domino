@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 final class DominoGame
 {
-    public static function newRound(array $players, int $roundNumber): array
+    public static function newRound(array $players, int $roundNumber, ?int $nextOpeningSeat = null): array
     {
         $tiles = [];
         for ($a = 0; $a <= 6; $a++) {
@@ -46,6 +46,11 @@ final class DominoGame
             }
         }
 
+        if ($nextOpeningSeat !== null && isset($hands[$nextOpeningSeat])) {
+            $openingSeat = $nextOpeningSeat;
+            $openingTile = null;
+        }
+
         return [
             'number' => $roundNumber,
             'hands' => $hands,
@@ -56,6 +61,7 @@ final class DominoGame
             'currentSeat' => $openingSeat,
             'openingSeat' => $openingSeat,
             'openingTileKey' => $openingTile,
+            'openingAnyTile' => $nextOpeningSeat !== null,
             'passStreak' => 0,
             'passHistory' => [],
             'events' => [],

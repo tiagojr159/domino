@@ -153,3 +153,47 @@
  .board-pieces.mobile-chain .board-domino .pip{width:6.5px;height:6.5px}
  .board-pieces.mobile-chain .board-domino.vertical{width:26px;height:52px}
 }
+
+/* Keep every played domino in one connected snake, including wide screens. */
+.board-pieces.chain-layout{position:relative;display:block;flex:1;min-height:0;align-self:stretch;overflow:auto;scrollbar-width:thin;scrollbar-color:#9dbd9c55 transparent}
+.board-pieces.chain-layout .board-canvas{position:relative;min-width:100%;min-height:0}
+.board-pieces.chain-layout .board-domino{position:absolute;display:block;width:64px;height:32px;align-self:auto;animation:none;transform:none;filter:drop-shadow(0 2px 2px #06291d6b)}
+.board-pieces.chain-layout .board-domino .domino,.board-pieces.chain-layout .board-domino .domino.double-domino{position:absolute;left:50%;top:50%;width:64px!important;height:32px!important;padding:2px;border-radius:5px;flex-direction:row;transform:translate(-50%,-50%)}
+.board-pieces.chain-layout .board-domino .double-domino .domino-half+.domino-half{border-left:1px solid #9ba294;border-top:0}
+.board-pieces.chain-layout .board-domino .pip{width:5.5px;height:5.5px}
+.board-pieces.chain-layout .board-domino.reverse .domino{transform:translate(-50%,-50%) rotate(180deg)}
+.board-pieces.chain-layout .board-domino.vertical{width:32px;height:64px}
+.board-pieces.chain-layout .board-domino.vertical .domino{transform:translate(-50%,-50%) rotate(90deg)}
+.board-pieces.chain-layout .board-domino.arriving .domino{animation:none}
+.board-pieces.round-shuffling .board-domino{animation:round-shuffle var(--shuffle-duration,5s) ease-in-out both;animation-delay:var(--shuffle-delay,0ms);transform-style:preserve-3d}
+@keyframes round-shuffle{0%,45%{transform:translate(0,0) rotate(0) rotateY(0)}6%{transform:translate(0,0) rotate(0) rotateY(90deg)}12%{transform:translate(0,0) rotate(0) rotateY(180deg)}18%{transform:translate(0,0) rotate(0) rotateY(270deg)}24%{transform:translate(0,0) rotate(0) rotateY(360deg)}62%{transform:translate(calc(var(--shuffle-x)*.35),calc(var(--shuffle-y)*.35)) rotate(calc(var(--shuffle-rotate)*.35))}100%{transform:translate(var(--shuffle-x),var(--shuffle-y)) rotate(var(--shuffle-rotate))}}
+@media(max-width:560px){
+ .board-pieces.chain-layout{scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+ .board-pieces.chain-layout::-webkit-scrollbar{display:none;width:0;height:0}
+ .board-pieces.chain-layout .board-domino{width:68px;height:34px}
+ .board-pieces.chain-layout .board-domino .domino,.board-pieces.chain-layout .board-domino .domino.double-domino{width:68px!important;height:34px!important;padding:2px}
+ .board-pieces.chain-layout .board-domino .pip{width:7px;height:7px}
+ .board-pieces.chain-layout .board-domino.vertical{width:34px;height:68px}
+}
+
+@media(max-width:560px){
+ .game-topline{flex-direction:row;align-items:center;justify-content:space-between;gap:7px;margin-bottom:8px}
+ .game-title-wrap{min-width:0;align-items:flex-start;flex-direction:column;gap:2px}
+ .game-title-wrap .display-title{font-size:14px;white-space:nowrap}
+ .round-label{font-size:8px;white-space:nowrap}
+ .scoreboard{flex:none;gap:4px;margin:0}
+ .score-team{min-width:49px;padding:4px 6px}
+ .score-team span{font-size:6px;letter-spacing:.04em}
+ .score-team strong{margin-top:1px;font-size:14px}
+ .score-separator{font-size:8px}
+}
+.open-rooms{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.open-rooms-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+.open-rooms-heading h3{margin:0;color:#dce8dd;font-size:13px}
+.open-rooms-heading span{color:#91a896;font-size:10px}
+.open-room-list{display:flex;flex-direction:column;gap:7px}
+.open-room-card{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 11px;border:1px solid #ffffff10;border-radius:11px;background:#071c183d}
+.open-room-info{min-width:0;display:flex;flex-direction:column;gap:4px}
+.open-room-info strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e2ece1;font-size:11px}
+.open-room-info small{color:#94a89a;font-size:9px}
+@media(max-width:560px){.open-room-card{gap:7px;padding:9px}.open-room-info strong{font-size:10px}.open-room-info small{font-size:8px}}

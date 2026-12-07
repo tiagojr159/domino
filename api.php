@@ -79,6 +79,10 @@ try {
             case 'start_solo':
                 $room = LobbyService::startSolo($state, $playerId, domino_integer($payload['targetScore'] ?? 6));
                 return array_merge($room, ['state' => LobbyService::currentState($state, $playerId)]);
+            case 'join_room':
+                if (!isset($payload['roomId']) || !is_string($payload['roomId'])) throw new DomainException('Escolha uma partida aberta.');
+                LobbyService::joinOpenRoom($state, $playerId, $payload['roomId']);
+                return LobbyService::currentState($state, $playerId);
             case 'invite':
                 if (!isset($payload['toId']) || !is_string($payload['toId'])) throw new DomainException('Escolha um jogador para convidar.');
                 $invite = LobbyService::invite($state, $playerId, $payload['toId'], domino_integer($payload['targetHumans'] ?? 2), domino_integer($payload['targetScore'] ?? 6));
@@ -102,6 +106,9 @@ try {
                 return LobbyService::currentState($state, $playerId);
             case 'leave_room':
                 LobbyService::dismissRoom($state, $playerId);
+                return LobbyService::currentState($state, $playerId);
+            case 'abandon':
+                LobbyService::abandonRoom($state, $playerId);
                 return LobbyService::currentState($state, $playerId);
             default:
                 throw new DomainException('Ação não encontrada.');

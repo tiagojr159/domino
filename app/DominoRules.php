@@ -10,7 +10,7 @@ final class DominoRules
         foreach ($round['hands'][$seat] as $tile) {
             $sides = [];
             if (count($round['board']) === 0) {
-                if ($seat === $round['openingSeat'] && $tile['key'] === $round['openingTileKey']) $sides = ['right'];
+                if ($seat === $round['openingSeat'] && (!empty($round['openingAnyTile']) || $tile['key'] === $round['openingTileKey'])) $sides = ['right'];
             } else {
                 if ($tile['a'] === $round['leftEnd'] || $tile['b'] === $round['leftEnd']) $sides[] = 'left';
                 if ($tile['a'] === $round['rightEnd'] || $tile['b'] === $round['rightEnd']) $sides[] = 'right';
