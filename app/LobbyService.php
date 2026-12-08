@@ -498,7 +498,11 @@ final class LobbyService
         ], $round['board']);
         $public['events'] = array_map(static function (array $event) use ($room): array {
             if (($event['type'] ?? '') === 'play') {
-                return ['type' => 'play', 'seat' => $event['seat'], 'name' => $room['players'][$event['seat']]['name'], 'tile' => $event['tile'], 'side' => $event['side']];
+                $publicEvent = ['type' => 'play', 'seat' => $event['seat'], 'name' => $room['players'][$event['seat']]['name'], 'tile' => $event['tile'], 'side' => $event['side']];
+                if (($room['players'][$event['seat']]['type'] ?? '') === 'bot' && is_string($event['strategy'] ?? null)) {
+                    $publicEvent['strategy'] = $event['strategy'];
+                }
+                return $publicEvent;
             }
             if (($event['type'] ?? '') === 'pass') return ['type' => 'pass', 'seat' => $event['seat'], 'name' => $room['players'][$event['seat']]['name']];
             return ['type' => 'round_end', 'result' => $event['result']];

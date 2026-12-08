@@ -40,10 +40,77 @@
   let voiceCursor = 0;
   let voiceEnabled = false;
   let voiceBusy = false;
+  let settingsOpen = false;
+  let narrationQueue = Promise.resolve();
+  let voiceSettings = loadVoiceSettings();
   let localAudioStream = null;
   let voiceUpdateChain = Promise.resolve();
   const voicePeers = new Map();
   const voiceAudio = new Map();
+
+  function loadVoiceSettings() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('dominoVoiceSettings') || '{}');
+      return {botThought: saved.botThought === true, gameTips: saved.gameTips === true};
+    } catch (_) { return {botThought: false, gameTips: false}; }
+  }
+  function saveVoiceSettings() {
+    try { localStorage.setItem('dominoVoiceSettings', JSON.stringify(voiceSettings)); } catch (_) { /* Preferências locais são opcionais. */ }
+  }
+  function speakNeural(text) {
+    if (!text) return;
+    narrationQueue = narrationQueue.then(async () => {
+      const form = new FormData();
+      form.append('text', text);
+      form.append('voice', 'pt-BR-AntonioNeural');
+      const response = await fetch('../news/api/tts/', {method: 'POST', body: form});
+      if (!response.ok) throw new Error('TTS neural indisponível');
+      const blob = await response.blob();
+      if (!blob.size) return;
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      try {
+        const ended = new Promise(resolve => {
+          audio.addEventListener('ended', resolve, {once: true});
+          audio.addEventListener('error', resolve, {once: true});
+        });
+        await audio.play();
+        await ended;
+      }
+      catch (_) { /* O navegador pode bloquear áudio automático. */ }
+      finally { URL.revokeObjectURL(url); }
+    }).catch(() => {});
+    return narrationQueue;
+  }
+  function gameTip(room) {
+    const options = room.legalOptions || {};
+    const hand = room.ownHand || [];
+    const candidates = [];
+    for (const [key, sides] of Object.entries(options)) {
+      const tile = hand.find(item => item.key === key);
+      if (!tile) continue;
+      for (const side of sides) {
+        const newEnd = room.board?.length
+          ? (side === 'left' ? (tile.a === room.leftEnd ? tile.b : tile.a) : (tile.a === room.rightEnd ? tile.b : tile.a))
+          : tile.b;
+        const remaining = hand.filter(item => item.key !== key);
+        const support = remaining.filter(item => item.a === newEnd || item.b === newEnd).length;
+        candidates.push({tile, side, newEnd, support, points: tile.a + tile.b,
+          score: (tile.a + tile.b) * .4 + (tile.a === tile.b ? 1 + tile.a * .12 : 0) + support * .65});
+      }
+    }
+    candidates.sort((a, b) => b.score - a.score);
+    const choice = candidates[0];
+    if (!choice) return room.canPass ? 'Dica: passe a vez. Nenhuma pedra da sua mão combina com as pontas atuais.' : '';
+    const direction = choice.side === 'left' ? 'à esquerda' : 'à direita';
+    const opening = !room.board?.length;
+    const reason = opening
+      ? `Ela baixa ${choice.points} pontos da sua mão e abre a rodada com ${choice.tile.a} e ${choice.tile.b}.`
+      : choice.support
+        ? `Ela reduz ${choice.points} pontos da sua mão e mantém o ${choice.newEnd} na ponta, que combina com mais ${choice.support} ${choice.support === 1 ? 'pedra' : 'pedras'} suas.`
+        : `Ela reduz ${choice.points} pontos da sua mão sem deixar outra pedra compatível com o ${choice.newEnd}.`;
+    return `Dica: jogue ${choice.tile.a} com ${choice.tile.b} ${direction}. ${reason}`;
+  }
 
   const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -280,7 +347,16 @@
     const before = current;
     const wasMyTurn = before?.room?.status === 'playing' && before.room.currentSeat === before.room.mySeat;
     const isMyTurn = next.room?.status === 'playing' && next.room.currentSeat === next.room.mySeat;
+    const botSeat = next.room?.seats?.find(seat => seat.seat === next.room.currentSeat);
+    const isBotTurn = next.room?.status === 'playing' && botSeat?.type === 'bot';
+    const sameBotTurn = before?.room?.id === next.room?.id
+      && before?.room?.roundNumber === next.room?.roundNumber
+      && before?.room?.currentSeat === next.room?.currentSeat;
     current = next;
+    if (voiceSettings.botThought && isBotTurn && !sameBotTurn) {
+      speakNeural(`${botSeat.name} está pensando na jogada e avaliando as pontas da mesa.`);
+    }
+    if (voiceSettings.gameTips && !wasMyTurn && isMyTurn) speakNeural(gameTip(next.room));
     if (selectedTile && current.room && !current.room.legalOptions?.[selectedTile] && current.room.mySeat === current.room.currentSeat) selectedTile = null;
     if (!wasMyTurn && isMyTurn) playSound('turn');
     if (before?.room?.status !== 'finished' && next.room?.status === 'finished') {
@@ -290,6 +366,15 @@
       }
     }
     const room = next.room;
+    if (voiceSettings.botThought && before?.room?.id === room?.id
+      && before?.room?.roundNumber === room?.roundNumber) {
+      const previousEvents = new Set((before.room.events || []).map(event => `${event.type}:${event.seat}:${event.tile?.key || ''}:${event.side || ''}`));
+      const newBotPlay = (room.events || []).filter(event => event.type === 'play'
+        && room.seats?.find(seat => seat.seat === event.seat)?.type === 'bot'
+        && event.strategy
+        && !previousEvents.has(`${event.type}:${event.seat}:${event.tile?.key || ''}:${event.side || ''}`)).at(-1);
+      if (newBotPlay) speakNeural(`${newBotPlay.name} jogou ${newBotPlay.tile.a} com ${newBotPlay.tile.b} à ${newBotPlay.side === 'left' ? 'esquerda' : 'direita'}. ${newBotPlay.strategy}`);
+    }
     const roundResult = room?.roundResult;
     const lastWinnerPlay = [...(room?.events || [])].reverse().find(event =>
       event.type === 'play' && event.seat === roundResult?.winnerSeat);
@@ -486,11 +571,11 @@
   }
 
   function applyTeamIndicators(room) {
-    const ownTeam = room.mySeat % 2;
     app.querySelectorAll('.game-table > .table-seat:not(.center)').forEach(seatNode => {
-      const isPartner = seatNode.classList.contains('top');
-      const sameTeam = seatNode.classList.contains('you-seat') || isPartner;
-      const team = sameTeam ? ownTeam : 1 - ownTeam;
+      const seat = Number(seatNode.dataset.seat);
+      const relativeSeat = (seat - room.mySeat + 4) % 4;
+      const isPartner = relativeSeat === 2;
+      const team = Number(seatNode.dataset.team);
       const letter = team === 0 ? 'A' : 'B';
       seatNode.classList.add(team === 0 ? 'team-a-seat' : 'team-b-seat');
       if (isPartner) seatNode.classList.add('partner-seat');
@@ -511,18 +596,14 @@
     if (!topLine) return;
     const roster = document.createElement('div');
     roster.className = 'team-roster';
-    const heading = document.createElement('span');
-    heading.className = 'team-roster-heading';
-    heading.textContent = 'Duplas · frente a frente';
-    roster.append(heading);
     [0, 1].forEach(team => {
-      const teamName = team === 0 ? 'Equipe A' : 'Equipe B';
+      const teamName = team === 0 ? 'A' : 'B';
       const players = (room.seats || []).filter(seat => Number(seat.team) === team).sort((a, b) => a.seat - b.seat);
       const names = players.map(seat => seat.name || 'Jogador');
-      const pair = document.createElement('div');
+      const pair = document.createElement('span');
       pair.className = 'team-roster-pair ' + (team === 0 ? 'team-a-pair' : 'team-b-pair');
-      pair.setAttribute('aria-label', teamName + ': ' + names.join(' e ') + ', frente a frente');
-      pair.title = teamName + ': ' + names.join(' ↕ ');
+      pair.setAttribute('aria-label', 'Equipe ' + teamName + ': ' + names.join(' e ') + ', frente a frente');
+      pair.title = 'Equipe ' + teamName + ': ' + names.join(' ↕ ');
       const label = document.createElement('strong');
       label.textContent = teamName;
       const pairNames = document.createElement('span');
@@ -540,7 +621,7 @@
       boardScrollLeft = previousBoard.scrollLeft;
       boardScrollTop = previousBoard.scrollTop;
     }
-    const screenName = next?.player ? (next.screen || 'home') : 'home';
+    const screenName = settingsOpen ? 'settings' : next?.player ? (next.screen || 'home') : 'home';
     const entering = screenName !== lastRenderedScreen;
     lastRenderedScreen = screenName;
     app.classList.toggle('screen-enter', entering);
@@ -548,7 +629,8 @@
     const focusKey = focused?.getAttribute('data-preserve') || null;
     const focusValue = focused?.value;
     const selection = focused && typeof focused.selectionStart === 'number' ? focused.selectionStart : null;
-    if (!next?.player) app.innerHTML = renderHome(null);
+    if (settingsOpen) app.innerHTML = renderSettings();
+    else if (!next?.player) app.innerHTML = renderHome(null);
     else if (next.screen === 'home') app.innerHTML = renderHome(next);
     else if (next.screen === 'lobby') app.innerHTML = renderLobby(next);
     else if (next.screen === 'waiting') app.innerHTML = renderWaiting(next);
@@ -591,8 +673,16 @@
           <div><label class="field-label" for="game-mode">Sua partida</label><div id="game-mode" class="field-help" style="padding-top:9px">Escolha abaixo.</div></div>
         </div>
         <div class="mode-actions"><button class="button button-primary" data-action="solo">♟ Jogar contra bots</button><button class="button button-secondary" data-action="multiplayer">♧ Chamar amigos</button></div>
+        <button class="button button-secondary settings-entry" data-action="settings">⚙ Configurações</button>
       </section>
     </section>`;
+  }
+  function renderSettings() {
+    return `<section class="screen settings-screen"><div class="settings-panel panel"><div class="eyebrow">Preferências da partida</div><h1 class="panel-heading">Configurações</h1><p class="panel-description">Ative as narrações em voz neural Antônio.</p>
+      <label class="voice-setting"><input type="checkbox" data-voice-setting="botThought" ${voiceSettings.botThought ? 'checked' : ''}><span><strong>Pensamento do bot</strong><small>Ouve quando o bot começa a pensar e a estratégia da jogada que ele fizer.</small></span></label>
+      <label class="voice-setting"><input type="checkbox" data-voice-setting="gameTips" ${voiceSettings.gameTips ? 'checked' : ''}><span><strong>Dicas de jogo</strong><small>Ouve uma sugestão na sua vez, com o motivo estratégico.</small></span></label>
+      <button class="button button-secondary settings-back" data-action="settings-back">Voltar</button>
+    </div></section>`;
   }
   function inviteCard(invite) {
     return `<div class="invite-card"><div class="player-identity"><span class="avatar">${initials(invite.fromName)}</span><div><div class="player-name">${esc(invite.fromName)}</div><div class="player-meta">Convite para ${invite.targetHumans} jogadores</div></div></div><div class="invite-actions"><button class="button button-primary button-small" data-action="answer" data-id="${esc(invite.id)}" data-accept="1">Aceitar</button><button class="button button-secondary button-small" data-action="answer" data-id="${esc(invite.id)}" data-accept="0">Recusar</button></div></div>`;
@@ -641,7 +731,7 @@
     const relative = (seat.seat - room.mySeat + 4) % 4;
     const position = ['bottom','right','top','left'][relative];
     const currentTurn = room.status === 'playing' && seat.isTurn;
-    const teamLabel = seat.seat % 2 === room.mySeat % 2 ? 'Sua equipe' : 'Adversários';
+    const teamLabel = Number(seat.team) === room.mySeat % 2 ? 'Sua equipe' : 'Adversários';
     const remaining = Math.max(0, Number(seat.handCount) || 0);
     const backs = remaining ? `<div class="mini-backs" role="img" aria-label="${remaining} pedras restantes">${Array.from({length:remaining},()=>'<i class="mini-back" aria-hidden="true"></i>').join('')}</div>` : '';
     const turnDetail = currentTurn && seat.turnDeadline
@@ -649,7 +739,7 @@
       : currentTurn
         ? `<small class="bot-thinking">Sua vez de jogar</small>`
         : `<small>${teamLabel}${seat.online?'':' · reconectando'}</small>`;
-    return `<div class="table-seat ${position} ${seat.isYou ? 'you-seat' : ''} ${seat.type === 'bot' && !seat.isYou ? 'bot-seat' : ''} ${seat.isThinking ? 'thinking' : ''}"><div class="seat-badge ${currentTurn?'current':''}"><span class="avatar">${initials(seat.name)}</span><span class="seat-label"><strong>${esc(seat.name)}${seat.isYou?' (você)':''}</strong>${turnDetail}</span>${backs}</div></div>`;
+    return `<div class="table-seat ${position} ${seat.isYou ? 'you-seat' : ''} ${seat.type === 'bot' && !seat.isYou ? 'bot-seat' : ''} ${seat.isThinking ? 'thinking' : ''} ${currentTurn ? 'current-turn' : ''}" data-seat="${seat.seat}" data-team="${seat.team}"><div class="seat-badge ${currentTurn?'current':''}"><span class="avatar">${initials(seat.name)}</span><span class="seat-label"><strong>${esc(seat.name)}${seat.isYou?' (você)':''}</strong>${turnDetail}</span>${backs}</div></div>`;
   }
   function updateBotCountdowns() {
     const now = Date.now();
@@ -924,6 +1014,8 @@
     const button = event.target.closest('[data-action]');
     if (!button) return;
     const action = button.dataset.action;
+    if (action === 'settings') { settingsOpen = true; return render(current); }
+    if (action === 'settings-back') { settingsOpen = false; return render(current); }
     if (action === 'solo' || action === 'multiplayer') return enterMode(action === 'solo' ? 'solo' : 'multi');
     if (action === 'voice-toggle') return toggleVoiceCall();
     if (action === 'voice-reconnect') return toggleVoiceCall(true);
@@ -959,6 +1051,12 @@
         saveState(extractState(response), true);
       } catch (error) { showToast(error.message); await sync(); }
     }
+  });
+  app.addEventListener('change', (event) => {
+    const input = event.target.closest('[data-voice-setting]');
+    if (!input) return;
+    voiceSettings[input.dataset.voiceSetting] = input.checked;
+    saveVoiceSettings();
   });
   app.addEventListener('dragstart', (event) => {
     const tile = event.target.closest('.tile-hand');

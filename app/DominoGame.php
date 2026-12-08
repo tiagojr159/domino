@@ -71,7 +71,7 @@ final class DominoGame
         ];
     }
 
-    public static function play(array &$round, int $seat, string $tileKey, string $side): array
+    public static function play(array &$round, int $seat, string $tileKey, string $side, ?string $strategy = null): array
     {
         if ($round['status'] !== 'playing' || $round['currentSeat'] !== $seat) {
             throw new DomainException('Ainda não é a sua vez.');
@@ -117,10 +117,12 @@ final class DominoGame
         ];
         if (!$firstTile && $side === 'left') array_unshift($round['board'], $boardEntry);
         else $round['board'][] = $boardEntry;
-        $round['events'][] = [
+        $playEvent = [
             'type' => 'play', 'seat' => $seat, 'tile' => $tile,
             'side' => $side, 'at' => time(),
         ];
+        if ($strategy !== null && $strategy !== '') $playEvent['strategy'] = $strategy;
+        $round['events'][] = $playEvent;
         $round['passStreak'] = 0;
 
         if (count($round['hands'][$seat]) === 0) {

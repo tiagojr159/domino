@@ -74,7 +74,13 @@ final class BotAI
                 $score += (hexdec(substr(hash('sha256', $key . $side . $seat), 0, 3)) % 100) / 10000;
                 if ($score > $bestScore) {
                     $bestScore = $score;
-                    $best = ['tileKey' => $key, 'side' => $side];
+                    $newEnd = $side === 'left' ? $newLeft : $newRight;
+                    $support = count(array_filter($remaining, static fn(array $other): bool => $other['a'] === $newEnd || $other['b'] === $newEnd));
+                    $points = $tile['a'] + $tile['b'];
+                    $strategy = $support > 0
+                        ? "Descartei {$points} pontos e mantive o {$newEnd} na ponta, que combina com mais {$support} " . ($support === 1 ? 'pedra' : 'pedras') . ' da minha mão.'
+                        : "Descartei {$points} pontos e evitei deixar uma ponta que combine com as pedras restantes da minha mão.";
+                    $best = ['tileKey' => $key, 'side' => $side, 'strategy' => $strategy];
                 }
             }
         }

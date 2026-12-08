@@ -84,7 +84,7 @@ final class GameService
             $result = DominoGame::pass($room['round'], $seat);
             if ($result !== null) self::roundFinished($room, $result, $state);
         } else {
-            $result = DominoGame::play($room['round'], $seat, $choice['tileKey'], $choice['side']);
+            $result = DominoGame::play($room['round'], $seat, $choice['tileKey'], $choice['side'], $choice['strategy'] ?? null);
             if (array_key_exists('winnerTeam', $result)) self::roundFinished($room, $result, $state);
         }
         if ($room['status'] === 'playing') self::ensureBotTurnTimer($room, $state);
