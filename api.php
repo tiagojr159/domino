@@ -120,12 +120,14 @@ try {
                 LobbyService::leaveVoiceCall($state, $playerId);
                 return LobbyService::currentState($state, $playerId);
             case 'voice_signal':
-                if (!isset($payload['toId'], $payload['signalType'], $payload['signal'])
-                    || !is_string($payload['toId']) || !is_string($payload['signalType']) || !is_array($payload['signal'])) {
+                if (!is_string($payload['toId'] ?? null) || !is_string($payload['signalType'] ?? null)
+                    || !is_array($payload['signal'] ?? null) || !is_string($payload['callId'] ?? null)
+                    || !is_string($payload['fromConnection'] ?? null) || !is_string($payload['toConnection'] ?? null)) {
                     throw new DomainException('Sinal de chamada inválido.');
                 }
-                LobbyService::sendVoiceSignal($state, $playerId, $payload['toId'], $payload['signalType'], $payload['signal']);
-                return LobbyService::currentState($state, $playerId);
+                LobbyService::sendVoiceSignal($state, $playerId, $payload['toId'], $payload['signalType'], $payload['signal'],
+                    $payload['callId'], $payload['fromConnection'], $payload['toConnection']);
+                return [];
             default:
                 throw new DomainException('Ação não encontrada.');
         }

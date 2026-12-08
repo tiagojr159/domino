@@ -4,6 +4,9 @@ header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
 header('X-Frame-Options: DENY');
 header('Permissions-Policy: camera=(), microphone=(self), geolocation=()');
+$turnUrl = getenv('DOMINO_TURN_URL');
+$turnUser = getenv('DOMINO_TURN_USERNAME');
+$turnCredential = getenv('DOMINO_TURN_CREDENTIAL');
 ?>
 <!doctype html>
 <html lang="pt-BR">
@@ -13,8 +16,13 @@ header('Permissions-Policy: camera=(), microphone=(self), geolocation=()');
   <meta name="theme-color" content="#0b2b25">
   <meta name="description" content="Jogue dominó em duplas, contra bots ou com seus amigos.">
   <title>Dominó da Mesa</title>
-  <link rel="stylesheet" href="assets/style.css?v=4">
-  <script src="assets/app.js?v=5" defer></script>
+  <?php if ($turnUrl && $turnUser && $turnCredential): ?>
+  <meta name="domino-voice-relay" content="<?= htmlspecialchars(json_encode([
+      'urls' => $turnUrl, 'username' => $turnUser, 'credential' => $turnCredential,
+  ]), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+  <?php endif; ?>
+  <link rel="stylesheet" href="assets/style.css?v=8">
+  <script src="assets/app.js?v=11" defer></script>
 </head>
 <body>
   <div class="ambient ambient-one"></div>

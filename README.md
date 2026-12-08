@@ -25,6 +25,10 @@ Se a hospedagem desativar `.htaccess` ou não oferecer PHP 7.4+, ajuste a config
 
 ## Multiplayer e reconexão
 
+A chamada da mesa usa WebRTC. Abra o jogo por HTTPS ou localhost. Uma pessoa toca em **Ligar** e as demais tocam em **Atender** e autorizam o microfone. Cada participante pode falar e ouvir os demais, independentemente da dupla.
+
+Para redes que bloqueiam conexões diretas, configure no ambiente do PHP `DOMINO_TURN_URL`, `DOMINO_TURN_USERNAME` e `DOMINO_TURN_CREDENTIAL` com os dados de um servidor TURN. Use credenciais próprias para clientes WebRTC, pois o navegador precisa receber esses dados para usar o servidor.
+
 O navegador consulta a API por `fetch()` a cada 1,3 segundo; essas consultas também renovam o heartbeat. O cookie de sessão dura sete dias e permite retomar a sala ao recarregar a página. Após 45 segundos sem heartbeat, um bot assume temporariamente as jogadas do assento desconectado; quando a mesma sessão retorna, o jogador retoma o controle.
 
 Convites pendentes expiram em três minutos. A lista de disponibilidade considera online quem enviou heartbeat nos últimos 18 segundos. Não existe cadastro com senha: a identidade é mantida pela sessão do navegador.

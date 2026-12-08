@@ -22,7 +22,11 @@
   let lastBoardSignature = '';
   let lastBoardAnchorKey = '';
   let lastBoardRoundKey = '';
+  let lastBoardAnchorLeft = 0;
   let lastBoardAnchorTop = 0;
+  let lastBoardLayoutWidth = 0;
+  let lastBoardLayoutHeight = 0;
+  let lastBoardLayoutCell = 0;
   let celebratedRoundKey = '';
   let roundShuffleKey = '';
   let roundShuffleStartedAt = 0;
@@ -31,6 +35,8 @@
   let roundBatidaStartedAt = 0;
   let scoreSnapshot = {roomId: '', a: null, b: null};
   let voiceCallId = '';
+  let voiceConnectionId = '';
+  let voiceRequestVersion = 0;
   let voiceCursor = 0;
   let voiceEnabled = false;
   let voiceBusy = false;
@@ -82,8 +88,9 @@
   function closeVoicePeer(playerId) {
     const peer = voicePeers.get(playerId);
     if (peer) {
-      peer.close();
       voicePeers.delete(playerId);
+      clearTimeout(peer.voiceConnectTimer);
+      peer.close();
     }
     const audio = voiceAudio.get(playerId);
     if (audio) {
@@ -100,24 +107,37 @@
     }
     voiceEnabled = false;
   }
-  async function sendVoiceSignal(toId, signalType, signal) {
-    if (!voiceEnabled || !voiceCallId) return;
+  async function sendVoiceSignal(participant, peer, signalType, signal) {
+    if (!voiceEnabled || !voiceCallId || voicePeers.get(participant.id) !== peer) return;
     try {
-      await request('voice_signal', {toId, signalType, signal});
+      await request('voice_signal', {
+        toId: participant.id, signalType, signal, callId: voiceCallId,
+        fromConnection: voiceConnectionId, toConnection: participant.connectionId,
+      });
     } catch (error) {
-      if (voiceEnabled && voiceCallId) showToast(error.message);
+      if (voiceEnabled && voicePeers.get(participant.id) === peer) showToast(error.message);
     }
   }
   async function createVoicePeer(participant, shouldOffer, callId) {
     if (!voiceEnabled || callId !== voiceCallId || voicePeers.has(participant.id)) return voicePeers.get(participant.id);
-    const peer = new RTCPeerConnection({iceServers: [{urls: 'stun:stun.l.google.com:19302'}]});
+    const iceServers = [{urls: 'stun:stun.l.google.com:19302'}];
+    const relay = document.querySelector('meta[name="domino-voice-relay"]')?.content;
+    if (relay) iceServers.push(JSON.parse(relay));
+    const peer = new RTCPeerConnection({iceServers});
     peer.pendingVoiceIce = [];
+    peer.voiceConnectionId = participant.connectionId;
     voicePeers.set(participant.id, peer);
+    peer.voiceConnectTimer = setTimeout(() => {
+      if (voicePeers.get(participant.id) !== peer || peer.connectionState === 'connected') return;
+      peer.voiceTimedOut = true;
+      renderVoiceControl(current?.room);
+    }, 20000);
     localAudioStream?.getTracks().forEach(track => peer.addTrack(track, localAudioStream));
     peer.onicecandidate = event => {
-      if (event.candidate) sendVoiceSignal(participant.id, 'candidate', event.candidate.toJSON());
+      if (event.candidate) sendVoiceSignal(participant, peer, 'candidate', event.candidate.toJSON());
     };
     peer.ontrack = event => {
+      if (voicePeers.get(participant.id) !== peer) return;
       let audio = voiceAudio.get(participant.id);
       if (!audio) {
         audio = document.createElement('audio');
@@ -127,16 +147,22 @@
         document.body.appendChild(audio);
         voiceAudio.set(participant.id, audio);
       }
-      audio.srcObject = event.streams[0];
-      audio.play().catch(() => showToast('Toque na tela para ouvir a chamada.', 4000));
+      audio.srcObject = event.streams[0] || new MediaStream([event.track]);
+      audio.play().catch(error => {
+        if (error.name === 'NotAllowedError') showToast('Toque na tela para ouvir a chamada.', 4000);
+      });
     };
     peer.onconnectionstatechange = () => {
-      if (peer.connectionState === 'failed' || peer.connectionState === 'closed') closeVoicePeer(participant.id);
+      if (peer.connectionState === 'connected') {
+        clearTimeout(peer.voiceConnectTimer);
+        peer.voiceTimedOut = false;
+      }
+      if (voicePeers.get(participant.id) === peer) renderVoiceControl(current?.room);
     };
     if (shouldOffer && callId === voiceCallId) {
       const offer = await peer.createOffer();
       await peer.setLocalDescription(offer);
-      await sendVoiceSignal(participant.id, 'offer', peer.localDescription.toJSON());
+      await sendVoiceSignal(participant, peer, 'offer', peer.localDescription.toJSON());
     }
     return peer;
   }
@@ -151,8 +177,8 @@
       for (const candidate of peer.pendingVoiceIce.splice(0)) await peer.addIceCandidate(candidate);
       const answer = await peer.createAnswer();
       await peer.setLocalDescription(answer);
-      await sendVoiceSignal(signal.fromId, 'answer', peer.localDescription.toJSON());
-    } else if (signal.type === 'answer' && !peer.remoteDescription) {
+      await sendVoiceSignal(participant, peer, 'answer', peer.localDescription.toJSON());
+    } else if (signal.type === 'answer' && peer.signalingState === 'have-local-offer') {
       await peer.setRemoteDescription(signal.data);
       for (const candidate of peer.pendingVoiceIce.splice(0)) await peer.addIceCandidate(candidate);
     } else if (signal.type === 'candidate') {
@@ -163,27 +189,31 @@
   async function handleVoiceState(room) {
     const voice = room?.voice;
     const call = voice?.call;
-    if (!call) {
-      if (voiceCallId || localAudioStream || voicePeers.size) stopVoiceTransport();
+    const playerId = current?.player?.id;
+    const latestCall = current?.room?.voice?.call;
+    const connectionId = call?.participants.find(person => person.id === playerId)?.connectionId ?? '';
+    const latestConnection = latestCall?.participants.find(person => person.id === playerId)?.connectionId ?? '';
+    if (call?.id !== latestCall?.id || connectionId !== latestConnection) return;
+    if (!call?.isParticipant || !voiceEnabled) {
+      if (voiceEnabled) stopVoiceTransport();
       voiceCallId = '';
+      voiceConnectionId = '';
       voiceCursor = 0;
       return;
     }
-    if (call.id !== voiceCallId) {
-      const keepLocalStream = call.isParticipant && voiceEnabled && !!localAudioStream;
-      if (voiceCallId && !keepLocalStream) stopVoiceTransport();
-      else for (const playerId of [...voicePeers.keys()]) closeVoicePeer(playerId);
+    if (call.id !== voiceCallId || connectionId !== voiceConnectionId) {
+      for (const id of [...voicePeers.keys()]) closeVoicePeer(id);
       voiceCallId = call.id;
+      voiceConnectionId = connectionId;
       voiceCursor = 0;
     }
-    if (!call.isParticipant || !voiceEnabled) return;
-    const participants = (call.participants || []).filter(person => person.id !== current?.player?.id);
-    const participantIds = new Set(participants.map(person => person.id));
-    for (const playerId of [...voicePeers.keys()]) {
-      if (!participantIds.has(playerId)) closeVoicePeer(playerId);
+    const participants = call.participants.filter(person => person.id !== playerId);
+    const connections = new Map(participants.map(person => [person.id, person.connectionId]));
+    for (const [id, peer] of voicePeers) {
+      if (connections.get(id) !== peer.voiceConnectionId) closeVoicePeer(id);
     }
     for (const participant of participants) {
-      const shouldOffer = String(current?.player?.id || '') < String(participant.id);
+      const shouldOffer = String(playerId) < String(participant.id);
       try { await createVoicePeer(participant, shouldOffer, call.id); }
       catch (error) { showToast('Não foi possível conectar o áudio da mesa.'); }
     }
@@ -195,15 +225,18 @@
     }
     if (Number.isInteger(voice.cursor)) voiceCursor = Math.max(voiceCursor, voice.cursor);
   }
-  async function toggleVoiceCall() {
+  async function toggleVoiceCall(reconnect = false) {
     if (voiceBusy) return;
     const call = current?.room?.voice?.call;
+    const roomId = current?.room?.id;
     const alreadyJoined = !!call?.isParticipant && voiceEnabled;
     voiceBusy = true;
     if (current) render(current);
     try {
-      if (alreadyJoined) {
+      if (alreadyJoined && !reconnect) {
+        voiceRequestVersion++;
         const response = await request('voice_leave', {});
+        voiceRequestVersion++;
         stopVoiceTransport();
         const next = extractState(response);
         if (next) saveState(next, true);
@@ -213,15 +246,21 @@
       if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) {
         throw new Error('Este navegador não permite chamadas de áudio nesta página.');
       }
-      localAudioStream = await navigator.mediaDevices.getUserMedia({
-        audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true},
-        video: false
-      });
-      voiceEnabled = true;
+      if (!localAudioStream) {
+        localAudioStream = await navigator.mediaDevices.getUserMedia({
+          audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true},
+          video: false
+        });
+      }
+      if (current?.room?.id !== roomId) throw new Error('A mesa mudou. Abra a chamada na mesa atual.');
       const latestCall = current?.room?.voice?.call;
+      voiceRequestVersion++;
       const response = await request(latestCall ? 'voice_join' : 'voice_start', {});
+      voiceRequestVersion++;
       const next = extractState(response);
-      if (next) saveState(next, true);
+      if (!next?.room?.voice?.call?.isParticipant) throw new Error('A chamada já terminou.');
+      voiceEnabled = true;
+      saveState(next, true);
       showToast(latestCall ? 'Você entrou na chamada da mesa.' : 'Chamada iniciada para todos da mesa.', 2600, 'success');
     } catch (error) {
       stopVoiceTransport();
@@ -303,9 +342,10 @@
   async function sync() {
     if (polling || !csrf || !current?.player || (document.visibilityState === 'hidden' && !voiceEnabled)) return;
     polling = true;
+    const requestVersion = voiceRequestVersion;
     try {
       const response = await request('state', {voiceCursor});
-      saveState(extractState(response));
+      if (requestVersion === voiceRequestVersion) saveState(extractState(response));
     } catch (error) {
       setConnection(false);
       if (current && !current.player) showToast(error.message);
@@ -386,10 +426,13 @@
   function renderVoiceControl(room) {
     const topLine = app.querySelector('.game-topline');
     const scoreboard = topLine?.querySelector('.scoreboard');
-    if (!topLine || !scoreboard || room.status === 'finished') return;
+    if (!topLine || !scoreboard || !room || room.status === 'finished') return;
+    topLine.querySelector('.voice-control')?.remove();
     const call = room.voice?.call;
     const joined = !!call?.isParticipant && voiceEnabled;
     const incoming = !!call?.incoming;
+    const connected = [...voicePeers.values()].filter(peer => peer.connectionState === 'connected').length;
+    const failed = joined && [...voicePeers.values()].some(peer => peer.voiceTimedOut || peer.connectionState === 'failed');
     const label = voiceBusy ? 'Conectando' : joined ? 'Sair' : call?.isParticipant ? 'Reconectar' : incoming ? 'Atender' : 'Ligar';
     const title = joined ? 'Sair da chamada da mesa' : call?.isParticipant ? 'Reconectar à chamada da mesa' : incoming ? 'Atender chamada de ' + call.startedByName : 'Ligar para todos da mesa';
     const control = document.createElement('div');
@@ -412,9 +455,19 @@
       status.setAttribute('aria-live', 'polite');
       status.textContent = incoming
         ? call.startedByName + ' está chamando'
-        : call ? call.participantCount + (call.participantCount === 1 ? ' pessoa na chamada' : ' pessoas na chamada')
+        : joined ? (failed ? 'Falha no áudio' : call.participantCount === 1 ? 'Aguardando jogadores' : 'Áudio conectado: ' + connected + '/' + (call.participantCount - 1))
+        : call ? 'Toque para reconectar'
           : 'Precisa de 2 pessoas';
       control.append(status);
+    }
+    if (failed) {
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'voice-call-button';
+      retry.dataset.action = 'voice-reconnect';
+      retry.textContent = 'Reconectar';
+      retry.disabled = voiceBusy;
+      control.append(retry);
     }
     topLine.insertBefore(control, scoreboard);
   }
@@ -626,7 +679,11 @@
       lastBoardRoundKey = pieces.dataset.round || '';
       lastBoardSignature = '';
       lastBoardAnchorKey = '';
+      lastBoardAnchorLeft = 0;
       lastBoardAnchorTop = 0;
+      lastBoardLayoutWidth = 0;
+      lastBoardLayoutHeight = 0;
+      lastBoardLayoutCell = 0;
       boardScrollLeft = 0;
       boardScrollTop = 0;
     }
@@ -638,51 +695,149 @@
     const newFirstKey = tiles[0].dataset.key || '';
     const anchorIndex = Math.max(0, tiles.findIndex(tile => tile.classList.contains('opening-anchor')));
     const anchorKey = tiles[anchorIndex].dataset.key || '';
-    lastBoardSignature = signature;
     const anchorChanged = !!lastBoardAnchorKey && anchorKey !== lastBoardAnchorKey;
+    const oldAnchorViewportLeft = lastBoardAnchorLeft - boardScrollLeft;
     const oldAnchorViewportTop = lastBoardAnchorTop - boardScrollTop;
+    lastBoardSignature = signature;
     lastBoardAnchorKey = anchorKey;
-    tiles.forEach(tile => {
-      tile.style.left = '';
-      tile.style.top = '';
-      tile.classList.remove('reverse');
-      tile.classList.add('vertical');
+
+    const mobile = window.matchMedia('(max-width: 560px)').matches;
+    const gap = mobile ? 2 : 3;
+    const edgeInset = mobile ? 16 : 30;
+    const viewportWidth = Math.max(pieces.clientWidth, 64);
+    // Fit a normal tile and a turn on either side of the opening tile.
+    const cell = mobile ? Math.max(16, Math.min(34, Math.floor((viewportWidth / 2 - edgeInset - gap * 2) / 4))) : 32;
+    const viewportHeight = Math.max(pieces.clientHeight, cell * 2);
+    const layoutChanged = lastBoardLayoutWidth > 0
+      && (viewportWidth !== lastBoardLayoutWidth || viewportHeight !== lastBoardLayoutHeight || cell !== lastBoardLayoutCell);
+    lastBoardLayoutWidth = viewportWidth;
+    lastBoardLayoutHeight = viewportHeight;
+    lastBoardLayoutCell = cell;
+
+    const sizes = tiles.map(tile => {
+      const isDouble = !!tile.querySelector('.domino.double-domino');
+      return {
+        width: isDouble ? cell : cell * 2,
+        height: isDouble ? cell * 2 : cell,
+      };
     });
-    const cell = window.matchMedia('(max-width: 560px)').matches ? 34 : 32;
-    const tileHeight = cell * 2;
-    const leftCount = anchorIndex;
-    const rightCount = tiles.length - anchorIndex - 1;
-    const centeredAnchorTop = Math.max(0, Math.floor((pieces.clientHeight - tileHeight) / 2));
-    const anchorTop = leftCount * tileHeight + centeredAnchorTop;
-    const canvasHeight = Math.max(pieces.clientHeight, anchorTop + (rightCount + 1) * tileHeight + centeredAnchorTop);
-    lastBoardAnchorTop = anchorTop;
-    const canvas = document.createElement('div');
-    canvas.className = 'board-canvas';
-    pieces.replaceChildren();
-    pieces.appendChild(canvas);
-    const tileLeft = Math.max(0, Math.floor((pieces.clientWidth - cell) / 2));
-    tiles.forEach((tile,index) => {
-      tile.style.left = `${tileLeft}px`;
-      tile.style.top = `${anchorTop + (index - anchorIndex) * tileHeight}px`;
+    const anchorSize = sizes[anchorIndex];
+    const maxTileHeight = cell * 2;
+    const maxTileWidth = Math.max(...sizes.map(size => size.width));
+    const edgePadding = Math.max(2, Math.min(edgeInset, (viewportWidth - maxTileWidth) / 2));
+    const leftBound = edgePadding;
+    const rightBound = viewportWidth - edgePadding;
+    const anchorLeft = Math.max(leftBound, Math.min(
+      Math.round((viewportWidth - anchorSize.width) / 2),
+      rightBound - anchorSize.width
+    ));
+    const positions = new Array(tiles.length);
+    const rows = new Array(tiles.length).fill(0);
+    const packSide = (indices, initialDirection) => {
+      let row = 0;
+      let direction = initialDirection;
+      let cursor = direction > 0 ? anchorLeft + anchorSize.width + gap : anchorLeft - gap;
+      indices.forEach(index => {
+        const width = sizes[index].width;
+        let left = direction > 0 ? cursor : cursor - width;
+        // Leave room for the next tile to connect the two rows at the turn.
+        const turnSpace = cell + gap;
+        const reachesEdge = direction > 0
+          ? left + width + turnSpace > rightBound
+          : left - turnSpace < leftBound;
+        if (reachesEdge) {
+          left = direction > 0 ? cursor : cursor - cell;
+          positions[index] = Math.max(leftBound, Math.min(left, rightBound - cell));
+          rows[index] = row + 0.5;
+          sizes[index] = {width: cell, height: cell * 2};
+          row++;
+          direction = -direction;
+          cursor = direction > 0 ? positions[index] + cell + gap : positions[index] - gap;
+          return;
+        }
+        positions[index] = Math.max(leftBound, Math.min(left, rightBound - width));
+        rows[index] = row;
+        cursor = direction > 0 ? positions[index] + width + gap : positions[index] - gap;
+      });
+      return row;
+    };
+    const leftRows = packSide(
+      Array.from({length: anchorIndex}, (_, offset) => anchorIndex - offset - 1),
+      -1
+    );
+    const rightRows = packSide(
+      Array.from({length: tiles.length - anchorIndex - 1}, (_, offset) => anchorIndex + offset + 1),
+      1
+    );
+    positions[anchorIndex] = anchorLeft;
+    const rowStep = maxTileHeight + gap;
+    const topPadding = Math.max(edgePadding, viewportHeight / 2 - leftRows * rowStep - maxTileHeight / 2);
+    const bottomPadding = Math.max(edgePadding, viewportHeight / 2 - rightRows * rowStep - maxTileHeight / 2);
+    const centerY = topPadding + leftRows * rowStep + maxTileHeight / 2;
+    const canvasWidth = viewportWidth;
+    const canvasHeight = Math.max(
+      viewportHeight,
+      Math.ceil(topPadding + (leftRows + rightRows) * rowStep + maxTileHeight + bottomPadding)
+    );
+    let canvas = pieces.querySelector('.board-canvas');
+    if (!canvas) {
+      canvas = document.createElement('div');
+      canvas.className = 'board-canvas';
+      pieces.replaceChildren(canvas);
+    } else {
+      canvas.replaceChildren();
+    }
+    tiles.forEach((tile, index) => {
+      const row = rows[index];
+      const tileCenterY = index === anchorIndex
+        ? centerY
+        : index < anchorIndex
+          ? centerY - row * rowStep
+          : centerY + row * rowStep;
+      tile.style.left = positions[index] + 'px';
+      tile.style.top = Math.round(tileCenterY - sizes[index].height / 2) + 'px';
+      tile.classList.toggle('vertical', sizes[index].width === cell);
+      tile.classList.toggle('reverse', index !== anchorIndex && row % 2 === 1);
       canvas.appendChild(tile);
     });
-    canvas.style.width = `${pieces.clientWidth}px`;
-    canvas.style.height = `${canvasHeight}px`;
+    canvas.style.width = canvasWidth + 'px';
+    canvas.style.height = canvasHeight + 'px';
+    canvas.style.setProperty('--board-cell', cell + 'px');
     pieces.classList.add('chain-layout');
     pieces.classList.remove('mobile-chain');
-    pieces.addEventListener('scroll', () => {
-      boardScrollLeft = pieces.scrollLeft;
-      boardScrollTop = pieces.scrollTop;
-    }, {passive: true});
+    if (!pieces.dataset.scrollTracked) {
+      pieces.addEventListener('scroll', () => {
+        boardScrollLeft = pieces.scrollLeft;
+        boardScrollTop = pieces.scrollTop;
+      }, {passive: true});
+      pieces.dataset.scrollTracked = 'true';
+    }
+
     if (boardChanged) {
-      pieces.scrollLeft = 0;
-      pieces.scrollTop = anchorChanged ? 0
-        : (newFirstKey !== oldFirstKey && oldFirstKey ? Math.max(0, anchorTop - oldAnchorViewportTop) : boardScrollTop);
-      boardScrollTop = pieces.scrollTop;
+      const anchorCentered = anchorLeft + anchorSize.width / 2 - viewportWidth / 2;
+      const desiredScrollLeft = anchorChanged || !oldFirstKey
+        ? anchorCentered
+        : newFirstKey !== oldFirstKey
+          ? anchorLeft - oldAnchorViewportLeft
+          : boardScrollLeft;
+      const desiredScrollTop = anchorChanged || !oldFirstKey
+        ? centerY - viewportHeight / 2
+        : newFirstKey !== oldFirstKey
+          ? centerY - oldAnchorViewportTop
+          : boardScrollTop;
+      pieces.scrollLeft = Math.max(0, desiredScrollLeft);
+      pieces.scrollTop = Math.max(0, desiredScrollTop);
+    } else if (layoutChanged) {
+      pieces.scrollLeft = Math.max(0, anchorLeft + anchorSize.width / 2 - viewportWidth / 2);
+      pieces.scrollTop = Math.max(0, centerY - viewportHeight / 2);
     } else {
       pieces.scrollLeft = boardScrollLeft;
       pieces.scrollTop = boardScrollTop;
     }
+    boardScrollLeft = pieces.scrollLeft;
+    boardScrollTop = pieces.scrollTop;
+    lastBoardAnchorLeft = anchorLeft;
+    lastBoardAnchorTop = centerY;
   }
   function getEndAction(side, room) {
     if (!selectedTile || !room.legalOptions?.[selectedTile]?.includes(side)) return '';
@@ -771,6 +926,7 @@
     const action = button.dataset.action;
     if (action === 'solo' || action === 'multiplayer') return enterMode(action === 'solo' ? 'solo' : 'multi');
     if (action === 'voice-toggle') return toggleVoiceCall();
+    if (action === 'voice-reconnect') return toggleVoiceCall(true);
     if (action === 'home') {
       return perform('home');
     }
@@ -833,6 +989,11 @@
   });
   window.setInterval(updateBotCountdowns, 250);
   window.addEventListener('resize', layoutBoard, {passive: true});
+  document.addEventListener('click', () => {
+    for (const audio of voiceAudio.values()) {
+      if (audio.paused) audio.play().catch(() => {});
+    }
+  });
 
   async function start() {
     try {

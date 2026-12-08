@@ -1,1 +1,22 @@
-[]
+{
+    "80df3fd3a19a2adcd3ca": {
+        "id": "80df3fd3a19a2adcd3ca",
+        "fromId": "e5295174cad5a3b6bc6ab83833a41536",
+        "toId": "3780bbfc1545f746c541c315ba8c0756",
+        "roomId": "ecdf02a7e0e74dcbed45",
+        "targetHumans": 2,
+        "targetScore": 6,
+        "createdAt": 1796682993,
+        "status": "accepted"
+    },
+    "79936b3029389cfbee86": {
+        "id": "79936b3029389cfbee86",
+        "fromId": "3780bbfc1545f746c541c315ba8c0756",
+        "toId": "e5295174cad5a3b6bc6ab83833a41536",
+        "roomId": null,
+        "targetHumans": 2,
+        "targetScore": 6,
+        "createdAt": 1796683001,
+        "status": "cancelled"
+    }
+}

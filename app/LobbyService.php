@@ -258,7 +258,8 @@ final class LobbyService
         }
         self::pruneVoiceCall($state['rooms'][$room['id']]);
         if (isset($state['rooms'][$room['id']]['voiceCall'])) {
-            throw new DomainException('Já existe uma chamada na mesa. Atenda pelo botão de telefone.');
+            self::joinVoiceCall($state, $playerId);
+            return;
         }
         $name = $state['players'][$playerId]['name'];
         $state['rooms'][$room['id']]['voiceCall'] = [
@@ -266,7 +267,7 @@ final class LobbyService
             'startedBy' => $playerId,
             'startedByName' => $name,
             'startedAt' => time(),
-            'participants' => [$playerId => ['name' => $name, 'lastSeen' => time()]],
+            'participants' => [$playerId => ['name' => $name, 'lastSeen' => time(), 'connectionId' => bin2hex(random_bytes(8))]],
             'nextSeq' => 0,
             'messages' => [],
         ];
@@ -286,6 +287,7 @@ final class LobbyService
         $call['participants'][$playerId] = [
             'name' => $state['players'][$playerId]['name'],
             'lastSeen' => time(),
+            'connectionId' => bin2hex(random_bytes(8)),
         ];
         unset($call);
     }
@@ -300,12 +302,10 @@ final class LobbyService
         }
     }
 
-    public static function sendVoiceSignal(array &$state, string $playerId, string $toId, string $type, array $data): void
+    public static function sendVoiceSignal(array &$state, string $playerId, string $toId, string $type, array $data, string $callId, string $fromConnection, string $toConnection): void
     {
         $room = self::activeRoom($state, $playerId);
-        if (!$room || !isset($state['rooms'][$room['id']]['voiceCall'])) {
-            throw new DomainException('A chamada já terminou.');
-        }
+        if (!$room || !isset($state['rooms'][$room['id']]['voiceCall'])) return;
         if (!in_array($type, ['offer', 'answer', 'candidate'], true)) {
             throw new DomainException('Tipo de sinal da chamada inválido.');
         }
@@ -314,15 +314,18 @@ final class LobbyService
             throw new DomainException('O sinal da chamada é muito grande.');
         }
         $call = &$state['rooms'][$room['id']]['voiceCall'];
-        if (!isset($call['participants'][$playerId], $call['participants'][$toId])) {
-            throw new DomainException('Os dois jogadores precisam estar na chamada.');
-        }
+        if ($call['id'] !== $callId || $toId === $playerId
+            || !isset($call['participants'][$playerId], $call['participants'][$toId])
+            || ($call['participants'][$playerId]['connectionId'] ?? '') !== $fromConnection
+            || ($call['participants'][$toId]['connectionId'] ?? '') !== $toConnection) return;
         $seq = (int)($call['nextSeq'] ?? 0) + 1;
         $call['nextSeq'] = $seq;
         $call['messages'][] = [
             'seq' => $seq,
             'fromId' => $playerId,
             'toId' => $toId,
+            'fromConnection' => $fromConnection,
+            'toConnection' => $toConnection,
             'type' => $type,
             'data' => $data,
             'createdAt' => time(),
@@ -517,17 +520,23 @@ final class LobbyService
             'startedByName' => $call['startedByName'],
             'participantCount' => count($call['participants']),
             'isParticipant' => $isParticipant,
-            'incoming' => !$isParticipant && $call['startedBy'] !== $playerId,
+            'incoming' => !$isParticipant,
             'participants' => [],
         ];
         $signals = [];
         if ($isParticipant) {
             foreach ($call['participants'] as $id => $participant) {
-                $publicCall['participants'][] = ['id' => $id, 'name' => $participant['name']];
+                $publicCall['participants'][] = [
+                    'id' => $id, 'name' => $participant['name'],
+                    'connectionId' => $participant['connectionId'] ?? '',
+                ];
             }
             if ($voiceCursor !== null) {
                 foreach ($call['messages'] ?? [] as $message) {
-                    if (($message['toId'] ?? '') === $playerId && (int)$message['seq'] > $voiceCursor) {
+                    if (($message['toId'] ?? '') === $playerId && (int)$message['seq'] > $voiceCursor
+                        && isset($call['participants'][$message['fromId']])
+                        && ($message['fromConnection'] ?? '') === ($call['participants'][$message['fromId']]['connectionId'] ?? '')
+                        && ($message['toConnection'] ?? '') === ($call['participants'][$playerId]['connectionId'] ?? '')) {
                         $signals[] = [
                             'seq' => (int)$message['seq'],
                             'fromId' => $message['fromId'],
@@ -553,7 +562,7 @@ final class LobbyService
             return;
         }
         foreach ($room['voiceCall']['participants'] ?? [] as $id => $participant) {
-            if (time() - (int)($participant['lastSeen'] ?? 0) > 20) {
+            if (!self::isMember($room, $id) || time() - (int)($participant['lastSeen'] ?? 0) > 60) {
                 unset($room['voiceCall']['participants'][$id]);
             }
         }
