@@ -3110,11 +3110,6 @@
                         "key": "0-3",
                         "a": 0,
                         "b": 3
-                    },
-                    {
-                        "key": "2-4",
-                        "a": 2,
-                        "b": 4
                     }
                 ],
                 [
@@ -3292,17 +3287,36 @@
                     ],
                     "side": "right",
                     "seat": 0
+                },
+                {
+                    "tile": {
+                        "key": "2-4",
+                        "a": 2,
+                        "b": 4
+                    },
+                    "oriented": [
+                        2,
+                        4
+                    ],
+                    "side": "right",
+                    "seat": 2
                 }
             ],
             "leftEnd": 1,
-            "rightEnd": 2,
-            "currentSeat": 2,
+            "rightEnd": 4,
+            "currentSeat": 0,
             "openingSeat": 0,
             "openingTileKey": "5-5",
             "openingAnyTile": false,
             "anchorTileKey": "5-5",
-            "passStreak": 0,
-            "passHistory": [],
+            "passStreak": 1,
+            "passHistory": [
+                {
+                    "seat": 3,
+                    "left": 1,
+                    "right": 4
+                }
+            ],
             "events": [
                 {
                     "type": "play",
@@ -3413,6 +3427,22 @@
                     },
                     "side": "left",
                     "at": 1796771150
+                },
+                {
+                    "type": "play",
+                    "seat": 2,
+                    "tile": {
+                        "key": "2-4",
+                        "a": 2,
+                        "b": 4
+                    },
+                    "side": "right",
+                    "at": 1796771155
+                },
+                {
+                    "type": "pass",
+                    "seat": 3,
+                    "at": 1796771161
                 }
             ],
             "status": "playing",
@@ -3422,7 +3452,7 @@
         "nextRoundAt": null,
         "winnerTeam": null,
         "finishedAt": null,
-        "botTurnSeat": 2,
-        "botTurnAt": 1796771155.60235
+        "botTurnSeat": 0,
+        "botTurnAt": 1796771191.020855
     }
 }
