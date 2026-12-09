@@ -3022,7 +3022,7 @@
     "6218f1af2fc3f802be8d": {
         "id": "6218f1af2fc3f802be8d",
         "mode": "solo",
-        "status": "playing",
+        "status": "finished",
         "ownerId": "e5295174cad5a3b6bc6ab83833a41536",
         "humanMembers": [
             {
@@ -3063,22 +3063,12 @@
             "hands": [
                 [
                     {
-                        "key": "1-6",
-                        "a": 1,
-                        "b": 6
-                    },
-                    {
                         "key": "3-5",
                         "a": 3,
                         "b": 5
                     }
                 ],
                 [
-                    {
-                        "key": "1-3",
-                        "a": 1,
-                        "b": 3
-                    },
                     {
                         "key": "0-0",
                         "a": 0,
@@ -3340,11 +3330,37 @@
                     ],
                     "side": "right",
                     "seat": 0
+                },
+                {
+                    "tile": {
+                        "key": "1-6",
+                        "a": 1,
+                        "b": 6
+                    },
+                    "oriented": [
+                        6,
+                        1
+                    ],
+                    "side": "right",
+                    "seat": 0
+                },
+                {
+                    "tile": {
+                        "key": "1-3",
+                        "a": 1,
+                        "b": 3
+                    },
+                    "oriented": [
+                        1,
+                        3
+                    ],
+                    "side": "right",
+                    "seat": 1
                 }
             ],
             "leftEnd": 0,
-            "rightEnd": 6,
-            "currentSeat": 0,
+            "rightEnd": 3,
+            "currentSeat": 2,
             "openingSeat": 1,
             "openingTileKey": null,
             "openingAnyTile": true,
@@ -3558,6 +3574,30 @@
                     },
                     "side": "left",
                     "at": 1796772409
+                },
+                {
+                    "type": "play",
+                    "seat": 0,
+                    "tile": {
+                        "key": "1-6",
+                        "a": 1,
+                        "b": 6
+                    },
+                    "side": "right",
+                    "at": 1796774350,
+                    "strategy": "Descartei 7 pontos e evitei deixar uma ponta que combine com as pedras restantes da minha mão."
+                },
+                {
+                    "type": "play",
+                    "seat": 1,
+                    "tile": {
+                        "key": "1-3",
+                        "a": 1,
+                        "b": 3
+                    },
+                    "side": "right",
+                    "at": 1796774355,
+                    "strategy": "Descartei 4 pontos e evitei deixar uma ponta que combine com as pedras restantes da minha mão."
                 }
             ],
             "status": "playing",
@@ -3565,10 +3605,406 @@
         },
         "createdAt": 1796771022,
         "nextRoundAt": null,
-        "winnerTeam": null,
-        "finishedAt": null,
+        "winnerTeam": 1,
+        "finishedAt": 1796774357,
         "roundEndedAt": 1796772071,
-        "botTurnSeat": 0,
-        "botTurnAt": 1796772439.254649
+        "closedFor": [
+            "e5295174cad5a3b6bc6ab83833a41536"
+        ]
+    },
+    "ea865d0155d2bf104806": {
+        "id": "ea865d0155d2bf104806",
+        "mode": "solo",
+        "status": "finished",
+        "ownerId": "e5295174cad5a3b6bc6ab83833a41536",
+        "humanMembers": [
+            {
+                "id": "e5295174cad5a3b6bc6ab83833a41536",
+                "name": "tiago"
+            }
+        ],
+        "targetHumans": 1,
+        "targetScore": 6,
+        "score": [
+            0,
+            0
+        ],
+        "players": [
+            {
+                "id": "e5295174cad5a3b6bc6ab83833a41536",
+                "name": "tiago",
+                "type": "human"
+            },
+            {
+                "id": "bot-1",
+                "name": "Bot 2",
+                "type": "bot"
+            },
+            {
+                "id": "bot-2",
+                "name": "Bot 3",
+                "type": "bot"
+            },
+            {
+                "id": "bot-3",
+                "name": "Bot 4",
+                "type": "bot"
+            }
+        ],
+        "round": {
+            "number": 1,
+            "hands": [
+                [
+                    {
+                        "key": "3-6",
+                        "a": 3,
+                        "b": 6
+                    },
+                    {
+                        "key": "1-5",
+                        "a": 1,
+                        "b": 5
+                    },
+                    {
+                        "key": "0-2",
+                        "a": 0,
+                        "b": 2
+                    },
+                    {
+                        "key": "2-2",
+                        "a": 2,
+                        "b": 2
+                    }
+                ],
+                [
+                    {
+                        "key": "0-5",
+                        "a": 0,
+                        "b": 5
+                    },
+                    {
+                        "key": "2-4",
+                        "a": 2,
+                        "b": 4
+                    },
+                    {
+                        "key": "0-1",
+                        "a": 0,
+                        "b": 1
+                    },
+                    {
+                        "key": "0-6",
+                        "a": 0,
+                        "b": 6
+                    }
+                ],
+                [
+                    {
+                        "key": "2-6",
+                        "a": 2,
+                        "b": 6
+                    },
+                    {
+                        "key": "2-3",
+                        "a": 2,
+                        "b": 3
+                    },
+                    {
+                        "key": "0-3",
+                        "a": 0,
+                        "b": 3
+                    },
+                    {
+                        "key": "0-4",
+                        "a": 0,
+                        "b": 4
+                    }
+                ],
+                [
+                    {
+                        "key": "1-1",
+                        "a": 1,
+                        "b": 1
+                    },
+                    {
+                        "key": "1-4",
+                        "a": 1,
+                        "b": 4
+                    },
+                    {
+                        "key": "0-0",
+                        "a": 0,
+                        "b": 0
+                    }
+                ]
+            ],
+            "dorme": [
+                {
+                    "key": "4-5",
+                    "a": 4,
+                    "b": 5
+                },
+                {
+                    "key": "2-5",
+                    "a": 2,
+                    "b": 5
+                },
+                {
+                    "key": "3-3",
+                    "a": 3,
+                    "b": 3
+                },
+                {
+                    "key": "1-2",
+                    "a": 1,
+                    "b": 2
+                }
+            ],
+            "board": [
+                {
+                    "tile": {
+                        "key": "5-6",
+                        "a": 5,
+                        "b": 6
+                    },
+                    "oriented": [
+                        6,
+                        5
+                    ],
+                    "side": "left",
+                    "seat": 3
+                },
+                {
+                    "tile": {
+                        "key": "5-5",
+                        "a": 5,
+                        "b": 5
+                    },
+                    "oriented": [
+                        5,
+                        5
+                    ],
+                    "side": "left",
+                    "seat": 2
+                },
+                {
+                    "tile": {
+                        "key": "3-5",
+                        "a": 3,
+                        "b": 5
+                    },
+                    "oriented": [
+                        5,
+                        3
+                    ],
+                    "side": "left",
+                    "seat": 3
+                },
+                {
+                    "tile": {
+                        "key": "1-3",
+                        "a": 1,
+                        "b": 3
+                    },
+                    "oriented": [
+                        3,
+                        1
+                    ],
+                    "side": "left",
+                    "seat": 2
+                },
+                {
+                    "tile": {
+                        "key": "1-6",
+                        "a": 1,
+                        "b": 6
+                    },
+                    "oriented": [
+                        1,
+                        6
+                    ],
+                    "side": "left",
+                    "seat": 1
+                },
+                {
+                    "tile": {
+                        "key": "6-6",
+                        "a": 6,
+                        "b": 6
+                    },
+                    "oriented": [
+                        6,
+                        6
+                    ],
+                    "side": "right",
+                    "seat": 3
+                },
+                {
+                    "tile": {
+                        "key": "4-6",
+                        "a": 4,
+                        "b": 6
+                    },
+                    "oriented": [
+                        6,
+                        4
+                    ],
+                    "side": "right",
+                    "seat": 0
+                },
+                {
+                    "tile": {
+                        "key": "4-4",
+                        "a": 4,
+                        "b": 4
+                    },
+                    "oriented": [
+                        4,
+                        4
+                    ],
+                    "side": "right",
+                    "seat": 0
+                },
+                {
+                    "tile": {
+                        "key": "3-4",
+                        "a": 3,
+                        "b": 4
+                    },
+                    "oriented": [
+                        4,
+                        3
+                    ],
+                    "side": "right",
+                    "seat": 1
+                }
+            ],
+            "leftEnd": 6,
+            "rightEnd": 3,
+            "currentSeat": 0,
+            "openingSeat": 3,
+            "openingTileKey": "6-6",
+            "openingAnyTile": false,
+            "anchorTileKey": "6-6",
+            "passStreak": 0,
+            "passHistory": [],
+            "events": [
+                {
+                    "type": "play",
+                    "seat": 3,
+                    "tile": {
+                        "key": "6-6",
+                        "a": 6,
+                        "b": 6
+                    },
+                    "side": "right",
+                    "at": 1796774381,
+                    "strategy": "Descartei 12 pontos e mantive o 6 na ponta, que combina com mais 1 pedra da minha mão."
+                },
+                {
+                    "type": "play",
+                    "seat": 0,
+                    "tile": {
+                        "key": "4-6",
+                        "a": 4,
+                        "b": 6
+                    },
+                    "side": "right",
+                    "at": 1796774403
+                },
+                {
+                    "type": "play",
+                    "seat": 1,
+                    "tile": {
+                        "key": "1-6",
+                        "a": 1,
+                        "b": 6
+                    },
+                    "side": "left",
+                    "at": 1796774408,
+                    "strategy": "Descartei 7 pontos e mantive o 1 na ponta, que combina com mais 1 pedra da minha mão."
+                },
+                {
+                    "type": "play",
+                    "seat": 2,
+                    "tile": {
+                        "key": "1-3",
+                        "a": 1,
+                        "b": 3
+                    },
+                    "side": "left",
+                    "at": 1796774414,
+                    "strategy": "Descartei 4 pontos e mantive o 3 na ponta, que combina com mais 2 pedras da minha mão."
+                },
+                {
+                    "type": "play",
+                    "seat": 3,
+                    "tile": {
+                        "key": "3-5",
+                        "a": 3,
+                        "b": 5
+                    },
+                    "side": "left",
+                    "at": 1796774419,
+                    "strategy": "Descartei 8 pontos e mantive o 5 na ponta, que combina com mais 1 pedra da minha mão."
+                },
+                {
+                    "type": "play",
+                    "seat": 0,
+                    "tile": {
+                        "key": "4-4",
+                        "a": 4,
+                        "b": 4
+                    },
+                    "side": "right",
+                    "at": 1796774445
+                },
+                {
+                    "type": "play",
+                    "seat": 1,
+                    "tile": {
+                        "key": "3-4",
+                        "a": 3,
+                        "b": 4
+                    },
+                    "side": "right",
+                    "at": 1796774451,
+                    "strategy": "Descartei 7 pontos e evitei deixar uma ponta que combine com as pedras restantes da minha mão."
+                },
+                {
+                    "type": "play",
+                    "seat": 2,
+                    "tile": {
+                        "key": "5-5",
+                        "a": 5,
+                        "b": 5
+                    },
+                    "side": "left",
+                    "at": 1796774457,
+                    "strategy": "Descartei 10 pontos e evitei deixar uma ponta que combine com as pedras restantes da minha mão."
+                },
+                {
+                    "type": "play",
+                    "seat": 3,
+                    "tile": {
+                        "key": "5-6",
+                        "a": 5,
+                        "b": 6
+                    },
+                    "side": "left",
+                    "at": 1796774462,
+                    "strategy": "Descartei 11 pontos e evitei deixar uma ponta que combine com as pedras restantes da minha mão."
+                }
+            ],
+            "status": "playing",
+            "roundResult": null
+        },
+        "createdAt": 1796774376,
+        "nextRoundAt": null,
+        "winnerTeam": 1,
+        "finishedAt": 1796774469,
+        "closedFor": [
+            "e5295174cad5a3b6bc6ab83833a41536"
+        ]
     }
 }

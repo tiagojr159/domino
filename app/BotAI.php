@@ -78,8 +78,8 @@ final class BotAI
                     $support = count(array_filter($remaining, static fn(array $other): bool => $other['a'] === $newEnd || $other['b'] === $newEnd));
                     $points = $tile['a'] + $tile['b'];
                     $strategy = $support > 0
-                        ? "Descartei {$points} pontos e mantive o {$newEnd} na ponta, que combina com mais {$support} " . ($support === 1 ? 'pedra' : 'pedras') . ' da minha mão.'
-                        : "Descartei {$points} pontos e evitei deixar uma ponta que combine com as pedras restantes da minha mão.";
+                        ? "Reduzi {$points} pontos e mantive o {$newEnd} aberto para {$support} " . ($support === 1 ? 'pedra.' : 'pedras.')
+                        : "Reduzi {$points} pontos para aliviar minha mão.";
                     $best = ['tileKey' => $key, 'side' => $side, 'strategy' => $strategy];
                 }
             }

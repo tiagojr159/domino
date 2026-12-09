@@ -41,7 +41,11 @@
   let voiceEnabled = false;
   let voiceBusy = false;
   let settingsOpen = false;
-  let narrationQueue = Promise.resolve();
+  let narrationToken = 0;
+  let narrationAudio = null;
+  let narrationUrl = '';
+  let narrationRequest = null;
+  let narrationFinish = null;
   let voiceSettings = loadVoiceSettings();
   let localAudioStream = null;
   let voiceUpdateChain = Promise.resolve();
@@ -59,18 +63,30 @@
   }
   function speakNeural(text) {
     if (!text) return;
-    narrationQueue = narrationQueue.then(async () => {
+    const token = ++narrationToken;
+    narrationRequest?.abort();
+    narrationRequest = new AbortController();
+    narrationFinish?.();
+    if (narrationAudio) {
+      narrationAudio.pause();
+      narrationAudio = null;
+    }
+    if (narrationUrl) URL.revokeObjectURL(narrationUrl);
+    narrationUrl = '';
+    (async () => {
       const form = new FormData();
       form.append('text', text);
       form.append('voice', 'pt-BR-AntonioNeural');
-      const response = await fetch('../news/api/tts/', {method: 'POST', body: form});
+      const response = await fetch('../news/api/tts/', {method: 'POST', body: form, signal: narrationRequest.signal});
+      if (token !== narrationToken) return;
       if (!response.ok) throw new Error('TTS neural indisponível');
       const blob = await response.blob();
-      if (!blob.size) return;
-      const url = URL.createObjectURL(blob);
-      const audio = new Audio(url);
+      if (!blob.size || token !== narrationToken) return;
+      const url = narrationUrl = URL.createObjectURL(blob);
+      const audio = narrationAudio = new Audio(url);
       try {
         const ended = new Promise(resolve => {
+          narrationFinish = resolve;
           audio.addEventListener('ended', resolve, {once: true});
           audio.addEventListener('error', resolve, {once: true});
         });
@@ -78,9 +94,13 @@
         await ended;
       }
       catch (_) { /* O navegador pode bloquear áudio automático. */ }
-      finally { URL.revokeObjectURL(url); }
-    }).catch(() => {});
-    return narrationQueue;
+      finally {
+        if (narrationFinish) narrationFinish = null;
+        if (narrationAudio === audio) narrationAudio = null;
+        URL.revokeObjectURL(url);
+        if (narrationUrl === url) narrationUrl = '';
+      }
+    })().catch(() => {});
   }
   function gameTip(room) {
     const options = room.legalOptions || {};
@@ -347,15 +367,7 @@
     const before = current;
     const wasMyTurn = before?.room?.status === 'playing' && before.room.currentSeat === before.room.mySeat;
     const isMyTurn = next.room?.status === 'playing' && next.room.currentSeat === next.room.mySeat;
-    const botSeat = next.room?.seats?.find(seat => seat.seat === next.room.currentSeat);
-    const isBotTurn = next.room?.status === 'playing' && botSeat?.type === 'bot';
-    const sameBotTurn = before?.room?.id === next.room?.id
-      && before?.room?.roundNumber === next.room?.roundNumber
-      && before?.room?.currentSeat === next.room?.currentSeat;
     current = next;
-    if (voiceSettings.botThought && isBotTurn && !sameBotTurn) {
-      speakNeural(`${botSeat.name} está pensando na jogada e avaliando as pontas da mesa.`);
-    }
     if (voiceSettings.gameTips && !wasMyTurn && isMyTurn) speakNeural(gameTip(next.room));
     if (selectedTile && current.room && !current.room.legalOptions?.[selectedTile] && current.room.mySeat === current.room.currentSeat) selectedTile = null;
     if (!wasMyTurn && isMyTurn) playSound('turn');
@@ -373,7 +385,7 @@
         && room.seats?.find(seat => seat.seat === event.seat)?.type === 'bot'
         && event.strategy
         && !previousEvents.has(`${event.type}:${event.seat}:${event.tile?.key || ''}:${event.side || ''}`)).at(-1);
-      if (newBotPlay) speakNeural(`${newBotPlay.name} jogou ${newBotPlay.tile.a} com ${newBotPlay.tile.b} à ${newBotPlay.side === 'left' ? 'esquerda' : 'direita'}. ${newBotPlay.strategy}`);
+      if (newBotPlay) speakNeural(newBotPlay.strategy);
     }
     const roundResult = room?.roundResult;
     const lastWinnerPlay = [...(room?.events || [])].reverse().find(event =>
