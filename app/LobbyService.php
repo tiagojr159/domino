@@ -230,7 +230,7 @@ final class LobbyService
         $state['players'][$playerId]['screen'] = 'waiting';
         $state['players'][$invite['fromId']]['screen'] = 'waiting';
         $room = $state['rooms'][$roomId];
-        if (count($room['humanMembers']) >= (int)$room['targetHumans']) {
+        if (count($room['humanMembers']) >= (int)$room['targetHumans'] && !($room['isPublic'] ?? false)) {
             GameService::begin($state['rooms'][$roomId]);
             foreach ($room['humanMembers'] as $roomMember) $state['players'][$roomMember['id']]['screen'] = 'game';
             foreach ($state['invites'] as &$pending) {

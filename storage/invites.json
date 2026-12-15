@@ -18,5 +18,15 @@
         "targetScore": 6,
         "createdAt": 1796683001,
         "status": "cancelled"
+    },
+    "8cc3716be3740f7163ef": {
+        "id": "8cc3716be3740f7163ef",
+        "fromId": "eacc4848539a864ec7d4d0f5cf926557",
+        "toId": "ce3a8278ef97eb1c85285223788e4a98",
+        "roomId": "108494a59e84101a6b9a",
+        "targetHumans": 3,
+        "targetScore": 6,
+        "createdAt": 1797311892,
+        "status": "accepted"
     }
 }

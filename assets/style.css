@@ -279,6 +279,7 @@
 .mode-actions [data-action="create-room"]{border-color:#6ca9e855;background:linear-gradient(135deg,#274f70,#1b3a56);color:#e2f1ff;box-shadow:0 5px 16px #2e75a522}
 .mode-actions [data-action="create-room"]:hover:not(:disabled){background:linear-gradient(135deg,#32678f,#244b6d);border-color:#8bc6ff}
 .rooms-button{margin-top:9px;min-height:44px;border-color:#a9d99b55;background:linear-gradient(110deg,#1a4435,#12362e 62%,#173e32);color:#dff1d2;box-shadow:inset 0 1px #ffffff0b,0 5px 16px #8bd59c14;letter-spacing:.01em}.rooms-button:hover:not(:disabled){background:linear-gradient(110deg,#24543e,#174237 62%,#1b4939);border-color:#b7e69e;box-shadow:0 6px 18px #8bd59c2b}.rooms-button-icon{color:#b7e69e;font-size:16px}.rooms-count{min-width:24px;height:24px;padding:0 7px;display:inline-grid;place-items:center;border-radius:999px;background:#a9d99b;color:#12372b;font-size:11px;font-weight:800;box-shadow:0 0 12px #a9d99b45}
+.floating-invite{position:fixed;z-index:1000;right:18px;top:18px;width:min(350px,calc(100vw - 36px));display:flex;flex-direction:column;gap:8px;padding:17px;border:1px solid #a9d99b75;border-radius:16px;background:linear-gradient(145deg,#153a30f5,#091d19f8);box-shadow:0 16px 48px #0009,0 0 24px #8bd59c22;backdrop-filter:blur(14px);animation:fade-in .22s ease both}.floating-invite>strong{color:#edf5e8;font-size:15px}.floating-invite>small{color:var(--muted);font-size:11px}.floating-invite-actions{display:flex;gap:8px;margin-top:5px}.floating-invite-actions .button{flex:1}
 
 .table-hands-layer {
   position: absolute;

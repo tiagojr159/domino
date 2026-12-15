@@ -32,6 +32,8 @@
   let roundShuffleStartedAt = 0;
   let closingRevealTimer = null;
   let closingRevealKey = '';
+  let creatorEndTimer = null;
+  let creatorEndRoomId = '';
   let roundBatidaKey = '';
   let roundBatidaTileKey = '';
   let roundBatidaStartedAt = 0;
@@ -369,9 +371,21 @@
   function saveState(next, force = false) {
     if (!next) return;
     const before = current;
+    const creatorEnded = next.room?.endReason === 'creator_left' && next.room.status === 'finished'
+      && before?.room?.id === next.room.id && before.room.status !== 'finished';
     const wasMyTurn = before?.room?.status === 'playing' && before.room.currentSeat === before.room.mySeat;
     const isMyTurn = next.room?.status === 'playing' && next.room.currentSeat === next.room.mySeat;
     current = next;
+    if (creatorEnded && creatorEndRoomId !== next.room.id) {
+      creatorEndRoomId = next.room.id;
+      window.clearTimeout(creatorEndTimer);
+      creatorEndTimer = window.setTimeout(async () => {
+        if (current?.room?.id !== creatorEndRoomId || current?.room?.endReason !== 'creator_left') return;
+        await perform('leave_room');
+        if (current?.screen === 'lobby') await perform('home');
+        creatorEndRoomId = '';
+      }, 5000);
+    }
     if (voiceSettings.gameTips && !wasMyTurn && isMyTurn) speakNeural(gameTip(next.room));
     if (selectedTile && current.room && !current.room.legalOptions?.[selectedTile] && current.room.mySeat === current.room.currentSeat) selectedTile = null;
     if (!wasMyTurn && isMyTurn) playSound('turn');
@@ -664,6 +678,9 @@
     else if (next.screen === 'lobby') app.innerHTML = renderLobby(next);
     else if (next.screen === 'waiting') app.innerHTML = renderWaiting(next);
     else app.innerHTML = renderGame(next);
+    const floatingInvite = next?.incomingInvites?.[0];
+    if (floatingInvite) app.insertAdjacentHTML('beforeend', `<aside class="floating-invite" role="dialog" aria-live="polite"><span class="eyebrow">Convite para jogar</span><strong>${esc(floatingInvite.fromName)} convidou você</strong><small>Sala para ${floatingInvite.targetHumans} jogadores</small><div class="floating-invite-actions"><button class="button button-primary button-small" data-action="answer" data-id="${esc(floatingInvite.id)}" data-accept="1">Aceitar e entrar</button><button class="button button-secondary button-small" data-action="answer" data-id="${esc(floatingInvite.id)}" data-accept="0">Agora não</button></div></aside>`);
+    if (next?.room?.endReason === 'creator_left' && next.room.status === 'finished') app.insertAdjacentHTML('beforeend', `<aside class="floating-invite creator-ended-balloon" role="status" aria-live="assertive"><span class="eyebrow">Partida encerrada</span><strong>O líder ${esc(next.room.endedBy || 'da partida')} encerrou a partida.</strong><small>Voltando ao início em 5 segundos…</small></aside>`);
     if (next?.room) {
       applyBatidaHighlight(next.room);
       renderVoiceControl(next.room);
