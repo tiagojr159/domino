@@ -43,6 +43,46 @@ final class LobbyService
         return ['roomId' => $room['id']];
     }
 
+    public static function createPublicRoom(array &$state, string $playerId, int $targetScore): array
+    {
+        self::requireFreePlayer($state, $playerId);
+        $targetScore = self::targetScore($targetScore);
+        $roomId = bin2hex(random_bytes(10));
+        $member = ['id' => $playerId, 'name' => $state['players'][$playerId]['name']];
+        $state['rooms'][$roomId] = [
+            'id' => $roomId,
+            'mode' => 'multi',
+            'status' => 'waiting',
+            'ownerId' => $playerId,
+            'humanMembers' => [$member],
+            'targetHumans' => 3,
+            'targetScore' => $targetScore,
+            'score' => [0, 0],
+            'players' => [],
+            'round' => null,
+            'createdAt' => time(),
+            'nextRoundAt' => null,
+            'winnerTeam' => null,
+            'finishedAt' => null,
+            'isPublic' => true,
+        ];
+        $state['players'][$playerId]['screen'] = 'waiting';
+        return ['roomId' => $roomId];
+    }
+
+    public static function joinPublicRoom(array &$state, string $playerId, string $roomId): void
+    {
+        self::requireFreePlayer($state, $playerId);
+        $room = $state['rooms'][$roomId] ?? null;
+        if (!$room || ($room['isPublic'] ?? false) !== true || $room['status'] !== 'waiting') {
+            throw new DomainException('Essa sala não está mais disponível.');
+        }
+        if (count($room['humanMembers']) >= (int)$room['targetHumans']) throw new DomainException('Essa sala já está completa.');
+        $room['humanMembers'][] = ['id' => $playerId, 'name' => $state['players'][$playerId]['name']];
+        $state['rooms'][$roomId] = $room;
+        $state['players'][$playerId]['screen'] = 'waiting';
+    }
+
     public static function joinOpenRoom(array &$state, string $playerId, string $roomId): void
     {
         self::requireFreePlayer($state, $playerId);
@@ -176,6 +216,7 @@ final class LobbyService
     {
         $room = self::activeRoom($state, $playerId);
         if (!$room || $room['status'] !== 'waiting' || !self::isMember($room, $playerId)) throw new DomainException('Você não tem uma sala aguardando início.');
+        if (($room['isPublic'] ?? false) && $room['ownerId'] !== $playerId) throw new DomainException('Somente quem criou a sala pode iniciar a partida.');
         if (count($room['humanMembers']) < 2) throw new DomainException('São necessários pelo menos dois jogadores.');
         GameService::begin($state['rooms'][$room['id']]);
         foreach ($room['humanMembers'] as $member) $state['players'][$member['id']]['screen'] = 'game';
@@ -357,6 +398,7 @@ final class LobbyService
             $room = $state['rooms'][$room['id']];
         }
         $openRooms = self::listOpenRooms($state);
+        $publicRooms = self::listPublicRooms($state);
         foreach ($state['invites'] as &$pending) {
             if (($pending['status'] ?? '') !== 'pending' || !$room) continue;
             if ($pending['toId'] === $playerId || ($pending['fromId'] === $playerId && ($pending['roomId'] ?? null) !== $room['id'])) {
@@ -404,6 +446,7 @@ final class LobbyService
             'room' => $room ? self::publicRoom($room, $playerId, $state, $voiceCursor) : null,
             'availablePlayers' => $available,
             'openRooms' => $openRooms,
+            'publicRooms' => $publicRooms,
             'incomingInvites' => $incoming,
             'outgoingInvites' => $outgoing,
             'ranking' => array_slice($state['ranking'], 0, 10),
@@ -439,6 +482,33 @@ final class LobbyService
         }
         usort($openRooms, static fn(array $a, array $b): int => strcmp($a['id'], $b['id']));
         return $openRooms;
+    }
+
+    public static function listPublicRooms(array $state): array
+    {
+        $rooms = [];
+        foreach ($state['rooms'] as $candidate) {
+            if (($candidate['isPublic'] ?? false) !== true || $candidate['status'] !== 'waiting') continue;
+            $members = [];
+            foreach ($candidate['humanMembers'] as $member) {
+                $person = $state['players'][$member['id']] ?? null;
+                if ($person && time() - (int)($person['lastSeen'] ?? 0) <= 18) $members[] = $person['name'] ?? $member['name'];
+            }
+            $targetHumans = (int)($candidate['targetHumans'] ?? 3);
+            if (!$members || count($candidate['humanMembers']) >= $targetHumans) continue;
+            $owner = $state['players'][$candidate['ownerId']] ?? null;
+            if (!$owner || time() - (int)($owner['lastSeen'] ?? 0) > 18) continue;
+            $rooms[] = [
+                'id' => $candidate['id'],
+                'players' => $members,
+                'playerCount' => count($candidate['humanMembers']),
+                'openSeats' => max(0, $targetHumans - count($candidate['humanMembers'])),
+                'targetHumans' => $targetHumans,
+                'targetScore' => $candidate['targetScore'],
+            ];
+        }
+        usort($rooms, static fn(array $a, array $b): int => strcmp($a['id'], $b['id']));
+        return $rooms;
     }
 
     private static function publicRoom(array $room, string $playerId, array $state, ?int $voiceCursor): array

@@ -492,6 +492,9 @@
       if (mode === 'solo') {
         const response = await request('start_solo', {targetScore: targetScoreFromForm()});
         saveState(extractState(response), true);
+      } else if (mode === 'create-room') {
+        const response = await request('create_room', {targetScore: targetScoreFromForm()});
+        saveState(extractState(response), true);
       } else {
         const response = await request('open_lobby', {});
         saveState(extractState(response), true);
@@ -606,6 +609,7 @@
       if (isPartner) seatNode.classList.add('partner-seat');
       const label = seatNode.querySelector('.seat-label');
       if (!label || label.querySelector('.seat-team-marker')) return;
+      if (seatNode.classList.contains('bot-seat')) return;
       const marker = document.createElement('small');
       marker.className = 'seat-team-marker';
       marker.textContent = 'Equipe ' + letter;
@@ -680,6 +684,7 @@
     const name = state?.player?.name || '';
     const stats = state?.player?.stats || {};
     const openRooms = state?.openRooms || [];
+    const publicRooms = state?.publicRooms || [];
     return `<section class="screen home-screen"><div class="home-layout">
       <div class="home-copy">
         <div class="eyebrow">A mesa está posta</div>
@@ -698,11 +703,12 @@
           <div><label class="field-label" for="target-score">Pontos para vencer</label><select class="select-input" id="target-score" data-field="score" data-preserve="score">${[1,2,3,4,6,8,10,12,15,20,25,30].map(n => `<option value="${n}" ${n === 6 ? 'selected' : ''}>${n} pontos</option>`).join('')}</select><p class="field-help">O padrão da mesa é 6.</p></div>
           <div><label class="field-label" for="game-mode">Sua partida</label><div id="game-mode" class="field-help" style="padding-top:9px">Escolha abaixo.</div></div>
         </div>
-        <div class="mode-actions"><button class="button button-primary" data-action="solo">♟ Jogar contra bots</button><button class="button button-secondary" data-action="multiplayer">♧ Jogar com amigos</button></div>
+        <div class="mode-actions"><button class="button button-primary" data-action="solo">♟ Jogar contra bots</button><button class="button button-secondary" data-action="create-room">♧ Criar sala</button></div>
         <button class="button button-secondary settings-entry" data-action="settings">⚙ Configurações</button>
       </section>
     </div>
     ${openRooms.length ? `<section class="panel online-room-panel" aria-label="Mesas com jogadores online"><div class="online-room-heading"><div><div class="eyebrow">Jogue com a comunidade</div><h2 class="panel-heading">Mesas com jogadores online</h2><p class="panel-description">Entre em uma partida em andamento e jogue junto.</p></div><span class="online-count">● ${openRooms.length} ${openRooms.length === 1 ? 'mesa aberta' : 'mesas abertas'}</span></div><div class="open-room-list">${openRooms.map(room => `<article class="open-room-card"><div class="open-room-info"><strong>● ${room.onlinePlayers.map(player => esc(player)).join(' · ')} ${room.onlinePlayers.length === 1 ? 'está online' : 'estão online'}</strong><small>Rodada ${room.roundNumber} · ${room.score[0]} × ${room.score[1]} · ${room.openSeats} ${room.openSeats === 1 ? 'vaga para jogador' : 'vagas para jogadores'}</small></div><button class="button button-primary button-small" data-action="join-room" data-id="${esc(room.id)}">Jogar junto</button></article>`).join('')}</div></section>` : ''}
+    ${publicRooms.length ? `<section class="panel online-room-panel" aria-label="Salas aguardando jogadores"><div class="online-room-heading"><div><div class="eyebrow">Partidas para começar</div><h2 class="panel-heading">Salas abertas</h2><p class="panel-description">Entre em uma sala. Até três pessoas jogam juntas e um bot completa a mesa.</p></div><span class="online-count">● ${publicRooms.length} ${publicRooms.length === 1 ? 'sala aberta' : 'salas abertas'}</span></div><div class="open-room-list">${publicRooms.map(room => `<article class="open-room-card"><div class="open-room-info"><strong>${room.players.map(player => esc(player)).join(' · ')}</strong><small>${room.playerCount}/${room.targetHumans} jogadores · ${room.openSeats} ${room.openSeats === 1 ? 'vaga' : 'vagas'} · ${room.targetScore} pontos</small></div><button class="button button-primary button-small" data-action="join-public-room" data-id="${esc(room.id)}">Entrar na sala</button></article>`).join('')}</div></section>` : ''}
     </section>`;
   }
   function renderSettings() {
@@ -748,32 +754,30 @@
   function renderWaiting(state) {
     const room = state.room;
     const available = state.availablePlayers || [];
-    return `<section class="screen waiting-layout"><div class="screen-heading"><div><div class="eyebrow">Sala criada</div><h1 class="display-title">A mesa está quase completa.</h1><p class="subtle">${room.humanCount} de ${room.targetHumans} jogadores humanos chegaram. Convide mais pessoas ou comece com bots.</p></div></div>
+    const isCreator = room.ownerId === state.player.id;
+    return `<section class="screen waiting-layout"><div class="screen-heading"><div><div class="eyebrow">Sala aberta</div><h1 class="display-title">A mesa está quase completa.</h1><p class="subtle">${room.humanCount} de ${room.targetHumans} jogadores na sala. ${isCreator ? 'Aguarde outras pessoas ou inicie com bots nos lugares vazios.' : 'Aguarde o criador iniciar a partida.'}</p></div></div>
       <section class="panel waiting-panel"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><h2 class="panel-heading">Assentos</h2><p class="panel-description" style="margin-bottom:0">Seus parceiros ficam frente a frente na mesa.</p></div><span class="online-count">${room.humanCount}/${room.targetHumans}</span></div><div class="seat-grid">${room.seats.map(seat=>waitingSeatMarkup(seat,room)).join('')}</div>
       <div class="section-label">Convidar para esta sala</div><div class="player-list">${available.length?available.map(player=>`<div class="player-row"><div class="player-identity"><span class="avatar">${initials(player.name)}</span><div><div class="player-name">${esc(player.name)}</div><div class="player-meta">${player.stats?.wins||0} vitórias</div></div></div><button class="button button-secondary button-small" data-action="invite" data-id="${esc(player.id)}">Convidar</button></div>`).join(''):'<div class="empty-state">Nenhum outro jogador online agora.</div>'}</div>
       ${state.incomingInvites?.length?`<div class="section-label" style="margin-top:18px">Convites recebidos</div><div class="invite-list">${state.incomingInvites.map(inviteCard).join('')}</div>`:''}
-      <div class="waiting-actions"><span class="waiting-note">A sala vence com ${room.targetScore} pontos. ${room.openSeats} vaga(s) humana(s) ainda disponível(is).</span><div class="waiting-action-buttons"><button class="button button-secondary" data-action="leave-room">Sair da sala</button><button class="button button-primary" data-action="start-room" ${room.canStartWithBots?'':'disabled'}>Iniciar agora com bots</button></div></div></section>
+      <div class="waiting-actions"><span class="waiting-note">A sala vence com ${room.targetScore} pontos. ${room.openSeats} vaga(s) disponível(is); bots completam a mesa ao iniciar.</span><div class="waiting-action-buttons"><button class="button button-secondary" data-action="leave-room">Sair da sala</button>${isCreator ? `<button class="button button-primary" data-action="start-room" ${room.canStartWithBots?'':'disabled'}>Iniciar com bots</button>` : ''}</div></div></section>
     </section>`;
   }
   function seatMarkup(seat, room) {
     const relative = (seat.seat - room.mySeat + 4) % 4;
     const position = ['bottom','right','top','left'][relative];
-    const hand = '<span class="table-hand"><i></i><i></i><i></i><i></i><i></i></span>';
-    const hands = `<span class="table-hands" aria-hidden="true">${hand}${hand}</span>`;
     const currentTurn = room.status === 'playing' && seat.isTurn;
-    const teamLabel = Number(seat.team) === room.mySeat % 2 ? 'Sua equipe' : 'Adversários';
     const remaining = Math.max(0, Number(seat.handCount) || 0);
     const revealedHand = room.roundResult?.reason === 'fechamento' ? room.revealedHands?.[seat.seat] : null;
     const isRevealed = Array.isArray(revealedHand);
     const highlightReveal = isRevealed && Number(room.revealUntil) * 1000 > Date.now();
-    const backs = !isRevealed && remaining ? `<div class="mini-backs" role="img" aria-label="${remaining} pedras restantes">${Array.from({length:remaining},()=>'<i class="mini-back" aria-hidden="true"></i>').join('')}</div>` : '';
     const revealedTiles = isRevealed ? `<div class="revealed-hand" role="group" aria-label="Pedras restantes de ${esc(seat.name)}">${revealedHand.map(tile=>tileMarkup(tile.a,tile.b,`revealed-tile ${highlightReveal?'revealed-highlight':''}`)).join('')}</div>` : '';
+    const teamLabel = `Equipe ${seat.team === 0 ? 'A' : 'B'}`;
     const turnDetail = currentTurn && seat.turnDeadline
-      ? `<small class="bot-thinking">${seat.type === 'bot' ? 'Pensando para jogar' : (seat.isYou ? 'Sua vez · ' : 'Tempo para jogar · ')}<span class="bot-countdown" data-deadline="${Number(seat.turnDeadline)}">${seat.type === 'bot' ? 5 : 30}</span>s</small>`
+      ? `<small class="bot-thinking"><span class="bot-countdown" data-deadline="${Number(seat.turnDeadline)}">${seat.type === 'bot' ? 5 : 30}</span>s</small>`
       : currentTurn
-        ? `<small class="bot-thinking">Sua vez de jogar</small>`
-        : `<small>${teamLabel}${seat.online?'':' · reconectando'}</small>`;
-    return `<div class="table-seat ${position} ${seat.isYou ? 'you-seat' : ''} ${seat.type === 'bot' && !seat.isYou ? 'bot-seat' : ''} ${seat.isThinking ? 'thinking' : ''} ${currentTurn ? 'current-turn' : ''} ${isRevealed ? 'revealed-seat' : ''}" data-seat="${seat.seat}" data-team="${seat.team}"><div class="seat-badge ${currentTurn?'current':''}"><span class="avatar">${initials(seat.name)}</span><span class="seat-label"><strong>${esc(seat.name)}${seat.isYou?' (você)':''}</strong>${turnDetail}</span>${backs}</div>${hands}${revealedTiles}</div>`;
+        ? '<small class="bot-thinking">0s</small>'
+        : `<small>${teamLabel}</small>`;
+    return `<div class="table-seat ${position} ${seat.isYou ? 'you-seat' : ''} ${seat.type === 'bot' && !seat.isYou ? 'bot-seat' : ''} ${seat.isThinking ? 'thinking' : ''} ${currentTurn ? 'current-turn' : ''} ${isRevealed ? 'revealed-seat' : ''}" data-seat="${seat.seat}" data-team="${seat.team}"><div class="seat-badge ${currentTurn?'current':''}"><span class="seat-label"><strong>${esc(seat.name)}${seat.isYou?' (você)':''}</strong>${turnDetail}</span></div>${revealedTiles}</div>`;
   }
   function updateBotCountdowns() {
     const now = Date.now();
@@ -984,8 +988,10 @@
   function eventSummary(room) {
     const event = [...(room.events||[])].reverse().find(item=>item.type==='play'||item.type==='pass');
     if (!event) return 'A primeira pedra define a rodada.';
-    if (event.type==='pass') return `<strong>${esc(event.name)}</strong> passou a vez.`;
-    return `<strong>${esc(event.name)}</strong> jogou ${event.tile.a}|${event.tile.b} à ${event.side==='left'?'esquerda':'direita'}.`;
+    const team = room.seats?.find(seat=>seat.seat===event.seat)?.team;
+    const teamName = team === undefined ? '' : ` · Equipe ${team === 0 ? 'A' : 'B'}`;
+    if (event.type==='pass') return `<strong>${esc(event.name)}</strong>${teamName} passou a vez.`;
+    return `<strong>${esc(event.name)}</strong>${teamName} jogou ${event.tile.a}|${event.tile.b} à ${event.side==='left'?'esquerda':'direita'}.`;
   }
   function renderGame(state) {
     const room = state.room;
@@ -1024,6 +1030,9 @@
     const hand = room.ownHand || [];
     const closingRound = room.roundResult?.reason === 'fechamento';
     if (selectedTile && !legal[selectedTile]) selectedTile = null;
+    const tableHands = ['top', 'right', 'bottom', 'left'].map(edge =>
+      `<img class="table-edge-hands ${edge}" src="assets/table-hands.png" alt="">`
+    ).join('');
     const otherSeats = room.seats.map(seat=>seatMarkup(seat,room)).join('');
     const countMarkers = room.roundResult?.reason === 'fechamento' ? '' : room.seats.map(seat=>handCountMarkerMarkup(seat,room)).join('');
     const board = room.board?.length ? room.board.map((entry,index)=>boardTile(entry,index,arrivingKeys.has(entry.tile.key),shuffleElapsed,room.board.length,entry.tile.key===room.anchorTileKey)).join('') : `<div class="board-empty">A mesa espera a primeira pedra.<small>O maior carroção da rodada abre o jogo.</small></div>`;
@@ -1046,7 +1055,7 @@
     return `<section class="screen game-screen">
         ${resultPanel}
       <div class="game-topline"><div class="game-title-wrap"><h2 class="display-title">Placar da partida</h2><span class="round-label">Rodada ${room.roundNumber||1}</span></div><div class="scoreboard" aria-label="Placar: Equipe A ${room.score[0]}, Equipe B ${room.score[1]}"><div class="score-team team-a"><span>Equipe A</span><strong>${room.score[0]}</strong></div><span class="score-separator">×</span><div class="score-team team-b"><span>Equipe B</span><strong>${room.score[1]}</strong></div></div></div>
-      <div class="game-table" aria-label="Mesa de dominó">${otherSeats}<div class="table-hand-counts" aria-label="Pedras restantes por jogador">${countMarkers}</div><div class="table-seat center"><div class="board-zone"><div class="board-pieces ${roundShuffleActive?'round-shuffling':''}" data-round="${esc(roundKey)}">${board}</div><div class="board-values"><span>↑ ${room.leftEnd===null?'—':room.leftEnd}</span><span>${room.rightEnd===null?'—':room.rightEnd} ↓</span></div></div>${dropActions?`<div class="side-actions">${dropActions}</div>`:''}</div></div>
+      <div class="game-table" aria-label="Mesa de dominó"><div class="table-hands-layer" aria-hidden="true">${tableHands}</div>${otherSeats}<div class="table-hand-counts" aria-label="Pedras restantes por jogador">${countMarkers}</div><div class="table-seat center"><div class="board-zone"><div class="board-pieces ${roundShuffleActive?'round-shuffling':''}" data-round="${esc(roundKey)}">${board}</div><div class="board-values"><span>↑ ${room.leftEnd===null?'—':room.leftEnd}</span><span>${room.rightEnd===null?'—':room.rightEnd} ↓</span></div></div>${dropActions?`<div class="side-actions">${dropActions}</div>`:''}</div></div>
       ${room.roundResult&&(room.status!=='finished'||room.roundResult.reason==='fechamento')?roundMessage(room):''}
       <section class="hand-area"><div class="hand-heading"><strong>Sua mão</strong><span>${hand.length} ${hand.length===1?'pedra':'pedras'}</span></div><div class="hand">${handTiles||(closingRound?'<span class="subtle">Pedras restantes reveladas junto aos assentos.</span>':'<span class="subtle">Você bateu nesta rodada.</span>')}</div><div class="hand-help">${esc(helper)}</div>
         ${isTurn&&room.canPass?'<div class="game-actions"><button class="button button-secondary pass-button" data-action="pass">Passar a vez</button></div>':''}
@@ -1071,7 +1080,7 @@
     const action = button.dataset.action;
     if (action === 'settings') { settingsOpen = true; return render(current); }
     if (action === 'settings-back') { settingsOpen = false; return render(current); }
-    if (action === 'solo' || action === 'multiplayer') return enterMode(action === 'solo' ? 'solo' : 'multi');
+    if (action === 'solo' || action === 'create-room') return enterMode(action === 'solo' ? 'solo' : 'create-room');
     if (action === 'voice-toggle') return toggleVoiceCall();
     if (action === 'voice-reconnect') return toggleVoiceCall(true);
     if (action === 'home') {
@@ -1106,6 +1115,22 @@
         return;
       }
       await perform('join_room', {roomId: button.dataset.id});
+      return;
+    }
+    if (action === 'join-public-room') {
+      if (!current?.player) {
+        const input = document.querySelector('[data-field="name"]');
+        const name = input?.value?.trim() || '';
+        if (!name) { showToast('Digite seu nome para entrar.'); input?.focus(); return; }
+        try {
+          await request('join', {name});
+          const response = await request('join_public_room', {roomId: button.dataset.id});
+          saveState(extractState(response), true);
+          selectedTile = null;
+        } catch (error) { showToast(error.message); await sync(); }
+        return;
+      }
+      await perform('join_public_room', {roomId: button.dataset.id});
       return;
     }
     if (action === 'answer') return perform('answer_invite', {inviteId: button.dataset.id, accept: button.dataset.accept === '1'});

@@ -31,7 +31,7 @@ try {
         if ($playerId) {
             $data = $database->transaction(function (array &$state) use ($playerId): array {
                 if (!isset($state['players'][$playerId])) {
-                    return ['player' => null, 'screen' => 'home', 'openRooms' => LobbyService::listOpenRooms($state)];
+                    return ['player' => null, 'screen' => 'home', 'openRooms' => LobbyService::listOpenRooms($state), 'publicRooms' => LobbyService::listPublicRooms($state)];
                 }
                 return LobbyService::currentState($state, $playerId);
             });
@@ -41,6 +41,7 @@ try {
                 'player' => null,
                 'screen' => 'home',
                 'openRooms' => LobbyService::listOpenRooms($state),
+                'publicRooms' => LobbyService::listPublicRooms($state),
             ]);
         }
         echo json_encode(['ok' => true, 'csrf' => $_SESSION['domino_csrf'], 'state' => $data], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
@@ -87,6 +88,13 @@ try {
             case 'start_solo':
                 $room = LobbyService::startSolo($state, $playerId, domino_integer($payload['targetScore'] ?? 6));
                 return array_merge($room, ['state' => LobbyService::currentState($state, $playerId)]);
+            case 'create_room':
+                $room = LobbyService::createPublicRoom($state, $playerId, domino_integer($payload['targetScore'] ?? 6));
+                return array_merge($room, ['state' => LobbyService::currentState($state, $playerId)]);
+            case 'join_public_room':
+                if (!isset($payload['roomId']) || !is_string($payload['roomId'])) throw new DomainException('Escolha uma sala disponível.');
+                LobbyService::joinPublicRoom($state, $playerId, $payload['roomId']);
+                return LobbyService::currentState($state, $playerId);
             case 'join_room':
                 if (!isset($payload['roomId']) || !is_string($payload['roomId'])) throw new DomainException('Escolha uma partida aberta.');
                 LobbyService::joinOpenRoom($state, $playerId, $payload['roomId']);
