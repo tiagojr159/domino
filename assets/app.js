@@ -382,9 +382,10 @@
       }
     }
     const room = next.room;
-    if (voiceSettings.botThought && before?.room?.id === room?.id
-      && before?.room?.roundNumber === room?.roundNumber) {
-      const previousEvents = new Set((before.room.events || []).map(event => `${event.type}:${event.seat}:${event.tile?.key || ''}:${event.side || ''}`));
+    const previousRoom = before?.room;
+    if (voiceSettings.botThought && previousRoom && room && previousRoom.id === room.id
+      && previousRoom.roundNumber === room.roundNumber) {
+      const previousEvents = new Set((previousRoom.events || []).map(event => `${event.type}:${event.seat}:${event.tile?.key || ''}:${event.side || ''}`));
       const newBotPlay = (room.events || []).filter(event => event.type === 'play'
         && room.seats?.find(seat => seat.seat === event.seat)?.type === 'bot'
         && event.strategy
