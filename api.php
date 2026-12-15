@@ -95,6 +95,12 @@ try {
                 if (!isset($payload['roomId']) || !is_string($payload['roomId'])) throw new DomainException('Escolha uma sala disponível.');
                 LobbyService::joinPublicRoom($state, $playerId, $payload['roomId']);
                 return LobbyService::currentState($state, $playerId);
+            case 'room_team':
+                LobbyService::setRoomTeam($state, $playerId, domino_integer($payload['team'] ?? -1), is_string($payload['memberId'] ?? null) ? $payload['memberId'] : '', isset($payload['botIndex']) ? domino_integer($payload['botIndex']) : null);
+                return LobbyService::currentState($state, $playerId);
+            case 'room_bots':
+                LobbyService::setRoomBots($state, $playerId, domino_integer($payload['count'] ?? -1));
+                return LobbyService::currentState($state, $playerId);
             case 'join_room':
                 if (!isset($payload['roomId']) || !is_string($payload['roomId'])) throw new DomainException('Escolha uma partida aberta.');
                 LobbyService::joinOpenRoom($state, $playerId, $payload['roomId']);

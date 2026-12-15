@@ -4519,5 +4519,236 @@
         "closedFor": [
             "eacc4848539a864ec7d4d0f5cf926557"
         ]
+    },
+    "8185708ea373f3de09d3": {
+        "id": "8185708ea373f3de09d3",
+        "mode": "multi",
+        "status": "finished",
+        "ownerId": "eacc4848539a864ec7d4d0f5cf926557",
+        "humanMembers": [
+            {
+                "id": "eacc4848539a864ec7d4d0f5cf926557",
+                "name": "kyo"
+            },
+            {
+                "id": "ce3a8278ef97eb1c85285223788e4a98",
+                "name": "kyo",
+                "team": 1
+            }
+        ],
+        "botCount": 2,
+        "targetHumans": 3,
+        "targetScore": 6,
+        "score": [
+            0,
+            0
+        ],
+        "players": [
+            {
+                "id": "eacc4848539a864ec7d4d0f5cf926557",
+                "name": "kyo",
+                "type": "human",
+                "team": 0
+            },
+            {
+                "id": "ce3a8278ef97eb1c85285223788e4a98",
+                "name": "kyo",
+                "type": "human",
+                "team": 1
+            },
+            {
+                "id": "bot-2",
+                "name": "Bot 3",
+                "type": "bot",
+                "team": 0
+            },
+            {
+                "id": "bot-3",
+                "name": "Bot 4",
+                "type": "bot",
+                "team": 1
+            }
+        ],
+        "round": {
+            "number": 1,
+            "hands": [
+                [
+                    {
+                        "key": "5-5",
+                        "a": 5,
+                        "b": 5
+                    },
+                    {
+                        "key": "1-3",
+                        "a": 1,
+                        "b": 3
+                    },
+                    {
+                        "key": "0-3",
+                        "a": 0,
+                        "b": 3
+                    },
+                    {
+                        "key": "0-0",
+                        "a": 0,
+                        "b": 0
+                    },
+                    {
+                        "key": "3-5",
+                        "a": 3,
+                        "b": 5
+                    },
+                    {
+                        "key": "1-5",
+                        "a": 1,
+                        "b": 5
+                    }
+                ],
+                [
+                    {
+                        "key": "2-2",
+                        "a": 2,
+                        "b": 2
+                    },
+                    {
+                        "key": "2-4",
+                        "a": 2,
+                        "b": 4
+                    },
+                    {
+                        "key": "3-3",
+                        "a": 3,
+                        "b": 3
+                    },
+                    {
+                        "key": "0-4",
+                        "a": 0,
+                        "b": 4
+                    },
+                    {
+                        "key": "2-6",
+                        "a": 2,
+                        "b": 6
+                    },
+                    {
+                        "key": "2-3",
+                        "a": 2,
+                        "b": 3
+                    }
+                ],
+                [
+                    {
+                        "key": "2-5",
+                        "a": 2,
+                        "b": 5
+                    },
+                    {
+                        "key": "4-6",
+                        "a": 4,
+                        "b": 6
+                    },
+                    {
+                        "key": "1-6",
+                        "a": 1,
+                        "b": 6
+                    },
+                    {
+                        "key": "6-6",
+                        "a": 6,
+                        "b": 6
+                    },
+                    {
+                        "key": "0-6",
+                        "a": 0,
+                        "b": 6
+                    },
+                    {
+                        "key": "0-5",
+                        "a": 0,
+                        "b": 5
+                    }
+                ],
+                [
+                    {
+                        "key": "1-2",
+                        "a": 1,
+                        "b": 2
+                    },
+                    {
+                        "key": "1-4",
+                        "a": 1,
+                        "b": 4
+                    },
+                    {
+                        "key": "0-2",
+                        "a": 0,
+                        "b": 2
+                    },
+                    {
+                        "key": "3-4",
+                        "a": 3,
+                        "b": 4
+                    },
+                    {
+                        "key": "1-1",
+                        "a": 1,
+                        "b": 1
+                    },
+                    {
+                        "key": "3-6",
+                        "a": 3,
+                        "b": 6
+                    }
+                ]
+            ],
+            "dorme": [
+                {
+                    "key": "5-6",
+                    "a": 5,
+                    "b": 6
+                },
+                {
+                    "key": "0-1",
+                    "a": 0,
+                    "b": 1
+                },
+                {
+                    "key": "4-4",
+                    "a": 4,
+                    "b": 4
+                },
+                {
+                    "key": "4-5",
+                    "a": 4,
+                    "b": 5
+                }
+            ],
+            "board": [],
+            "leftEnd": null,
+            "rightEnd": null,
+            "currentSeat": 2,
+            "openingSeat": 2,
+            "openingTileKey": "6-6",
+            "openingAnyTile": false,
+            "anchorTileKey": null,
+            "passStreak": 0,
+            "passHistory": [],
+            "events": [],
+            "status": "playing",
+            "roundResult": null
+        },
+        "createdAt": 1797310843,
+        "nextRoundAt": null,
+        "winnerTeam": 1,
+        "finishedAt": 1797311384,
+        "isPublic": true,
+        "botTeams": [
+            0,
+            1
+        ],
+        "startedAt": 1797311379,
+        "closedFor": [
+            "eacc4848539a864ec7d4d0f5cf926557"
+        ]
     }
 }

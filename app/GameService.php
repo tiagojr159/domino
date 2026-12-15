@@ -37,13 +37,24 @@ final class GameService
 
     public static function begin(array &$room): void
     {
-        $players = [];
+        $players = [null, null, null, null];
+        $teamSeats = [0 => [0, 2], 1 => [1, 3]];
+        $nextSeat = [0 => 0, 1 => 0];
         foreach ($room['humanMembers'] as $member) {
-            $players[] = ['id' => $member['id'], 'name' => $member['name'], 'type' => 'human'];
+            $team = (int)($member['team'] ?? (count(array_filter($players)) % 2));
+            $seat = $teamSeats[$team][$nextSeat[$team]++] ?? null;
+            if ($seat === null) throw new DomainException('Há jogadores demais na equipe ' . ($team === 0 ? 'A' : 'B') . '.');
+            $players[$seat] = ['id' => $member['id'], 'name' => $member['name'], 'type' => 'human', 'team' => $team];
         }
-        for ($seat = count($players); $seat < 4; $seat++) {
-            $players[] = ['id' => 'bot-' . $seat, 'name' => 'Bot ' . ($seat + 1), 'type' => 'bot'];
+        $botsToAdd = (int)($room['botCount'] ?? (4 - count($room['humanMembers'])));
+        $added = 0;
+        foreach ($players as $seat => $player) {
+            if ($player !== null || $added >= $botsToAdd) continue;
+            $team = (int)($room['botTeams'][$added] ?? ($seat % 2));
+            $players[$seat] = ['id' => 'bot-' . $seat, 'name' => 'Bot ' . ($seat + 1), 'type' => 'bot', 'team' => $team];
+            $added++;
         }
+        if ($added < $botsToAdd || count(array_filter($players)) !== 4) throw new DomainException('Adicione bots suficientes para preencher os quatro lugares.');
         $room['players'] = $players;
         $room['status'] = 'playing';
         $room['round'] = DominoGame::newRound($players, 1);

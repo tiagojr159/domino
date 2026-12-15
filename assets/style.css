@@ -33,6 +33,9 @@
 .score-pop{transform-origin:center;animation:score-pop .62s cubic-bezier(.18,.85,.3,1.25)}
 @keyframes score-pop{0%{transform:scale(1);filter:brightness(1)}42%{transform:scale(1.34);filter:brightness(1.45)}100%{transform:scale(1);filter:brightness(1)}}
 .seat-card{transition:transform .2s ease,border-color .2s ease,background .2s ease}.seat-card:hover{transform:translateY(-2px);background:#ffffff0b;border-color:#d7edbc44}
+.bot-adjust{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:16px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#ffffff05}.bot-adjust>span{flex:1;color:#b8c9bb;font-size:12px}.bot-adjust strong{color:var(--mint);font-size:15px}.bot-adjust .button{min-width:40px;font-size:18px}
+.team-choice{display:flex;gap:4px;flex:none}.team-choice button{width:27px;height:27px;padding:0;border:1px solid #ffffff24;border-radius:8px;background:#ffffff08;color:#aebdb1;font-size:11px;font-weight:800;cursor:pointer}.team-choice-a.selected{background:#8bd59c;color:#103527;border-color:#b4e8a4;box-shadow:0 0 10px #8bd59c55}.team-choice-b.selected{background:#e6bd72;color:#382813;border-color:#f2d294;box-shadow:0 0 10px #e6bd7255}
+.bot-seat-card .seat-detail strong{color:var(--mint)}
 .toast.show{animation:toast-arrive .3s cubic-bezier(.18,.8,.25,1.2)}
 @keyframes toast-arrive{from{opacity:0;transform:translate(-50%,16px) scale(.97)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
 @media(prefers-reduced-motion:reduce){#app.screen-enter .screen,.ambient-one,.ambient-two,.tile-hand.legal:not(.selected),.seat-badge.current,.turn-chip .presence-dot.online,.connection.online span,.game-table:after,.score-pop,.toast.show{animation:none!important}.button:before{display:none}.entry-panel:hover,.seat-card:hover{transform:none}}
@@ -275,6 +278,7 @@
 }
 .mode-actions [data-action="create-room"]{border-color:#6ca9e855;background:linear-gradient(135deg,#274f70,#1b3a56);color:#e2f1ff;box-shadow:0 5px 16px #2e75a522}
 .mode-actions [data-action="create-room"]:hover:not(:disabled){background:linear-gradient(135deg,#32678f,#244b6d);border-color:#8bc6ff}
+.rooms-button{margin-top:9px;min-height:44px;border-color:#a9d99b55;background:linear-gradient(110deg,#1a4435,#12362e 62%,#173e32);color:#dff1d2;box-shadow:inset 0 1px #ffffff0b,0 5px 16px #8bd59c14;letter-spacing:.01em}.rooms-button:hover:not(:disabled){background:linear-gradient(110deg,#24543e,#174237 62%,#1b4939);border-color:#b7e69e;box-shadow:0 6px 18px #8bd59c2b}.rooms-button-icon{color:#b7e69e;font-size:16px}.rooms-count{min-width:24px;height:24px;padding:0 7px;display:inline-grid;place-items:center;border-radius:999px;background:#a9d99b;color:#12372b;font-size:11px;font-weight:800;box-shadow:0 0 12px #a9d99b45}
 
 .table-hands-layer {
   position: absolute;

@@ -704,11 +704,12 @@
           <div><label class="field-label" for="game-mode">Sua partida</label><div id="game-mode" class="field-help" style="padding-top:9px">Escolha abaixo.</div></div>
         </div>
         <div class="mode-actions"><button class="button button-primary" data-action="solo">♟ Jogar contra bots</button><button class="button button-secondary" data-action="create-room">♧ Criar sala</button></div>
+        <button class="button rooms-button full-width" data-action="show-rooms"><span class="rooms-button-icon" aria-hidden="true">♧</span>Salas abertas<span class="rooms-count">${publicRooms.length}</span></button>
         <button class="button button-secondary settings-entry" data-action="settings">⚙ Configurações</button>
       </section>
     </div>
     ${openRooms.length ? `<section class="panel online-room-panel" aria-label="Mesas com jogadores online"><div class="online-room-heading"><div><div class="eyebrow">Jogue com a comunidade</div><h2 class="panel-heading">Mesas com jogadores online</h2><p class="panel-description">Entre em uma partida em andamento e jogue junto.</p></div><span class="online-count">● ${openRooms.length} ${openRooms.length === 1 ? 'mesa aberta' : 'mesas abertas'}</span></div><div class="open-room-list">${openRooms.map(room => `<article class="open-room-card"><div class="open-room-info"><strong>● ${room.onlinePlayers.map(player => esc(player)).join(' · ')} ${room.onlinePlayers.length === 1 ? 'está online' : 'estão online'}</strong><small>Rodada ${room.roundNumber} · ${room.score[0]} × ${room.score[1]} · ${room.openSeats} ${room.openSeats === 1 ? 'vaga para jogador' : 'vagas para jogadores'}</small></div><button class="button button-primary button-small" data-action="join-room" data-id="${esc(room.id)}">Jogar junto</button></article>`).join('')}</div></section>` : ''}
-    ${publicRooms.length ? `<section class="panel online-room-panel" aria-label="Salas aguardando jogadores"><div class="online-room-heading"><div><div class="eyebrow">Partidas para começar</div><h2 class="panel-heading">Salas abertas</h2><p class="panel-description">Entre em uma sala. Até três pessoas jogam juntas e um bot completa a mesa.</p></div><span class="online-count">● ${publicRooms.length} ${publicRooms.length === 1 ? 'sala aberta' : 'salas abertas'}</span></div><div class="open-room-list">${publicRooms.map(room => `<article class="open-room-card"><div class="open-room-info"><strong>${room.players.map(player => esc(player)).join(' · ')}</strong><small>${room.playerCount}/${room.targetHumans} jogadores · ${room.openSeats} ${room.openSeats === 1 ? 'vaga' : 'vagas'} · ${room.targetScore} pontos</small></div><button class="button button-primary button-small" data-action="join-public-room" data-id="${esc(room.id)}">Entrar na sala</button></article>`).join('')}</div></section>` : ''}
+    <section class="panel online-room-panel" id="public-rooms" aria-label="Salas aguardando jogadores"><div class="online-room-heading"><div><div class="eyebrow">Partidas para começar</div><h2 class="panel-heading">Salas abertas</h2><p class="panel-description">Entre em uma sala. Até três pessoas jogam juntas e um bot completa a mesa.</p></div><span class="online-count">● ${publicRooms.length} ${publicRooms.length === 1 ? 'sala aberta' : 'salas abertas'}</span></div><div class="open-room-list">${publicRooms.length ? publicRooms.map(room => `<article class="open-room-card"><div class="open-room-info"><strong>${room.players.map(player => esc(player)).join(' · ')}</strong><small>${room.playerCount}/${room.targetHumans} jogadores · ${room.openSeats} ${room.openSeats === 1 ? 'vaga' : 'vagas'} · ${room.targetScore} pontos</small></div><button class="button button-primary button-small" data-action="join-public-room" data-id="${esc(room.id)}">Entrar na sala</button></article>`).join('') : '<div class="empty-state">Nenhuma sala aberta agora.</div>'}</div></section>
     </section>`;
   }
   function renderSettings() {
@@ -746,20 +747,29 @@
     if (!results?.length) return '<div class="empty-state">Ainda não há resultados registrados.</div>';
     return results.slice(0,5).map(result=>`<div class="recent-row"><strong>${result.winnerTeam===null?'Empate':`Equipe ${result.winnerTeam===0?'A':'B'} venceu`}</strong> · ${result.score?.[0] ?? 0} × ${result.score?.[1] ?? 0}<br>${new Date((result.endedAt||0)*1000).toLocaleDateString('pt-BR')}</div>`).join('');
   }
-  function waitingSeatMarkup(seat, room) {
-    const isTarget = seat.seat < room.targetHumans;
-    const label = seat.type === 'open' ? (isTarget ? 'Aguardando jogador' : 'Bot ao iniciar') : seat.name;
-    return `<div class="seat-card ${seat.team===0?'team-one':'team-two'}"><span class="seat-icon">${seat.type==='human'?'♟':seat.type==='open'?(isTarget?'…':'✦'):'✦'}</span><div class="seat-detail"><strong>${esc(label)}</strong><small>Assento ${seat.seat+1} · Equipe ${seat.team===0?'A':'B'}${seat.isYou?' · você':''}</small></div><span class="presence-dot ${seat.online?'online':''}"></span></div>`;
+  function teamChoiceButtons(team, target = '') {
+    return `<div class="team-choice"><button class="team-choice-a ${team===0?'selected':''}" data-action="team-choice" data-team="0" ${target}>A</button><button class="team-choice-b ${team===1?'selected':''}" data-action="team-choice" data-team="1" ${target}>B</button></div>`;
+  }
+  function waitingSeatMarkup(seat, isCreator) {
+    const disabled = !seat.isYou && !isCreator ? 'disabled' : '';
+    const controls = teamChoiceButtons(seat.team, `data-member-id="${esc(seat.playerId)}" ${disabled}`);
+    return `<div class="seat-card ${seat.team===0?'team-one':'team-two'}"><span class="seat-icon">♟</span><div class="seat-detail"><strong>${esc(seat.name)}</strong>${seat.isYou?'<small>Você</small>':''}</div>${controls}<span class="presence-dot ${seat.online?'online':''}"></span></div>`;
+  }
+  function waitingBotMarkup(index, humanCount, room, isCreator) {
+    const team = room.botTeams?.[index] ?? ((humanCount + index) % 2);
+    const controls = teamChoiceButtons(team, `data-bot-index="${index}" ${isCreator?'':'disabled'}`);
+    return `<div class="seat-card bot-seat-card ${team===0?'team-one':'team-two'}"><span class="seat-icon">✦</span><div class="seat-detail"><strong>Bot ${index+1}</strong></div>${controls}<span class="presence-dot online"></span></div>`;
   }
   function renderWaiting(state) {
     const room = state.room;
     const available = state.availablePlayers || [];
     const isCreator = room.ownerId === state.player.id;
     return `<section class="screen waiting-layout"><div class="screen-heading"><div><div class="eyebrow">Sala aberta</div><h1 class="display-title">A mesa está quase completa.</h1><p class="subtle">${room.humanCount} de ${room.targetHumans} jogadores na sala. ${isCreator ? 'Aguarde outras pessoas ou inicie com bots nos lugares vazios.' : 'Aguarde o criador iniciar a partida.'}</p></div></div>
-      <section class="panel waiting-panel"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><h2 class="panel-heading">Assentos</h2><p class="panel-description" style="margin-bottom:0">Seus parceiros ficam frente a frente na mesa.</p></div><span class="online-count">${room.humanCount}/${room.targetHumans}</span></div><div class="seat-grid">${room.seats.map(seat=>waitingSeatMarkup(seat,room)).join('')}</div>
+      <section class="panel waiting-panel"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><h2 class="panel-heading">Jogadores na sala</h2><p class="panel-description" style="margin-bottom:0">${isCreator?'Escolha as equipes dos jogadores e dos bots.':'O criador pode escolher as equipes.'}</p></div><span class="online-count">${room.humanCount}/${room.targetHumans}</span></div><div class="seat-grid">${room.seats.filter(seat=>seat.type==='human').map(seat=>waitingSeatMarkup(seat,isCreator)).join('')}${Array.from({length:room.botCount||0},(_,index)=>waitingBotMarkup(index,room.humanCount,room,isCreator)).join('')}</div>
       <div class="section-label">Convidar para esta sala</div><div class="player-list">${available.length?available.map(player=>`<div class="player-row"><div class="player-identity"><span class="avatar">${initials(player.name)}</span><div><div class="player-name">${esc(player.name)}</div><div class="player-meta">${player.stats?.wins||0} vitórias</div></div></div><button class="button button-secondary button-small" data-action="invite" data-id="${esc(player.id)}">Convidar</button></div>`).join(''):'<div class="empty-state">Nenhum outro jogador online agora.</div>'}</div>
       ${state.incomingInvites?.length?`<div class="section-label" style="margin-top:18px">Convites recebidos</div><div class="invite-list">${state.incomingInvites.map(inviteCard).join('')}</div>`:''}
-      <div class="waiting-actions"><span class="waiting-note">A sala vence com ${room.targetScore} pontos. ${room.openSeats} vaga(s) disponível(is); bots completam a mesa ao iniciar.</span><div class="waiting-action-buttons"><button class="button button-secondary" data-action="leave-room">Sair da sala</button>${isCreator ? `<button class="button button-primary" data-action="start-room" ${room.canStartWithBots?'':'disabled'}>Iniciar com bots</button>` : ''}</div></div></section>
+      <div class="bot-adjust"><span>Bots na partida: <strong>${room.botCount}</strong>${isCreator?'':' · só o criador pode alterar'}</span><button class="button button-small" aria-label="Remover bot" data-action="bots-minus" ${!isCreator||room.botCount<=0?'disabled':''}>−</button><button class="button button-small" aria-label="Adicionar bot" data-action="bots-plus" ${!isCreator||room.botCount>=4-room.humanCount?'disabled':''}>+</button></div>
+      <div class="waiting-actions"><span class="waiting-note">A sala vence com ${room.targetScore} pontos. ${room.openSeats} vaga(s) humana(s) disponível(is).</span><div class="waiting-action-buttons"><button class="button button-secondary" data-action="leave-room">Sair e voltar ao início</button>${isCreator ? `<button class="button button-primary" data-action="start-room" ${room.canStartWithBots?'':'disabled'}>Iniciar partida</button>` : ''}</div></div></section>
     </section>`;
   }
   function seatMarkup(seat, room) {
@@ -1051,7 +1061,7 @@
       return `<button class="button ${selectedTile?'button-warm':'button-secondary'} end-drop" data-action="play-side" data-side="${side}">${label}</button>`;
     }).join('') : '';
     const helper = room.status==='intermission'?`Rodada ${room.roundNumber} encerrada. O placar continua valendo para a partida.`:!isTurn?'Aguarde sua vez. Suas pedras ficam visíveis apenas para você.':!Object.keys(legal).length?'Você não tem pedra compatível. Passe a vez.':sides.length>1?'Escolha uma ponta ou arraste a pedra até ela.':'Clique numa pedra destacada ou arraste-a até uma ponta.';
-    const resultPanel = room.status==='finished' ? `<div class="finish-panel"><div class="eyebrow">Partida concluída · ${room.score[0]} × ${room.score[1]}</div><h2>${room.winnerTeam===myTeam?'Boa partida — sua equipe venceu!':room.winnerTeam===null?'A partida terminou empatada.':'Fim de jogo. Vamos para a próxima?'}</h2><p>${room.winnerTeam===myTeam?'Seus pontos foram registrados no ranking.':'A pontuação da partida foi salva no histórico.'}</p><div class="finish-actions"><button class="button button-primary" data-action="leave-room">Voltar ao lobby</button><button class="button button-secondary" data-action="new-solo">Nova partida com bots</button></div></div>`:'';
+    const resultPanel = room.status==='finished' ? `<div class="finish-panel"><div class="eyebrow">${room.endReason==='creator_left'?'Partida encerrada · criador saiu':'Partida concluída'} · ${room.score[0]} × ${room.score[1]}</div><h2>${room.endReason==='creator_left'?`${esc(room.endedBy||'O criador')} saiu. A partida foi encerrada para todos.`:room.winnerTeam===myTeam?'Boa partida — sua equipe venceu!':room.winnerTeam===null?'A partida terminou empatada.':'Fim de jogo. Vamos para a próxima?'}</h2><p>${room.endReason==='creator_left'?'A mesa foi fechada porque quem iniciou a partida saiu.':room.winnerTeam===myTeam?'Seus pontos foram registrados no ranking.':'A pontuação da partida foi salva no histórico.'}</p><div class="finish-actions"><button class="button button-primary" data-action="leave-room">Voltar ao lobby</button><button class="button button-secondary" data-action="new-solo">Nova partida com bots</button></div></div>`:'';
     return `<section class="screen game-screen">
         ${resultPanel}
       <div class="game-topline"><div class="game-title-wrap"><h2 class="display-title">Placar da partida</h2><span class="round-label">Rodada ${room.roundNumber||1}</span></div><div class="scoreboard" aria-label="Placar: Equipe A ${room.score[0]}, Equipe B ${room.score[1]}"><div class="score-team team-a"><span>Equipe A</span><strong>${room.score[0]}</strong></div><span class="score-separator">×</span><div class="score-team team-b"><span>Equipe B</span><strong>${room.score[1]}</strong></div></div></div>
@@ -1081,6 +1091,7 @@
     if (action === 'settings') { settingsOpen = true; return render(current); }
     if (action === 'settings-back') { settingsOpen = false; return render(current); }
     if (action === 'solo' || action === 'create-room') return enterMode(action === 'solo' ? 'solo' : 'create-room');
+    if (action === 'show-rooms') { document.querySelector('#public-rooms')?.scrollIntoView({behavior:'smooth',block:'center'}); return; }
     if (action === 'voice-toggle') return toggleVoiceCall();
     if (action === 'voice-reconnect') return toggleVoiceCall(true);
     if (action === 'home') {
@@ -1135,6 +1146,8 @@
     }
     if (action === 'answer') return perform('answer_invite', {inviteId: button.dataset.id, accept: button.dataset.accept === '1'});
     if (action === 'start-room') return perform('start_room');
+    if (action === 'bots-minus' || action === 'bots-plus') return perform('room_bots', {count: current.room.botCount + (action === 'bots-plus' ? 1 : -1)});
+    if (action === 'team-choice') return perform('room_team', {team:Number(button.dataset.team), ...(button.dataset.botIndex!==undefined?{botIndex:Number(button.dataset.botIndex)}:button.dataset.memberId?{memberId:button.dataset.memberId}:{})});
     if (action === 'play-side') {
       const key = selectedTile || (window.draggedDominoKey || null);
       if (key) return perform('play', {tileKey: key, side: button.dataset.side});

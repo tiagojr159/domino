@@ -18,6 +18,15 @@
         "points": 12
     },
     {
+        "id": "ce3a8278ef97eb1c85285223788e4a98",
+        "name": "kyo",
+        "matches": 1,
+        "wins": 1,
+        "losses": 0,
+        "draws": 0,
+        "points": 0
+    },
+    {
         "id": "1de245eee3fdf9b196f0322a4e6d614a",
         "name": "kyo",
         "matches": 1,
@@ -29,9 +38,9 @@
     {
         "id": "eacc4848539a864ec7d4d0f5cf926557",
         "name": "kyo",
-        "matches": 1,
+        "matches": 2,
         "wins": 0,
-        "losses": 1,
+        "losses": 2,
         "draws": 0,
         "points": 2
     }

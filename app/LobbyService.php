@@ -55,6 +55,7 @@ final class LobbyService
             'status' => 'waiting',
             'ownerId' => $playerId,
             'humanMembers' => [$member],
+            'botCount' => 3,
             'targetHumans' => 3,
             'targetScore' => $targetScore,
             'score' => [0, 0],
@@ -79,8 +80,37 @@ final class LobbyService
         }
         if (count($room['humanMembers']) >= (int)$room['targetHumans']) throw new DomainException('Essa sala já está completa.');
         $room['humanMembers'][] = ['id' => $playerId, 'name' => $state['players'][$playerId]['name']];
+        $room['botCount'] = max(0, min((int)($room['botCount'] ?? 3), 4 - count($room['humanMembers'])));
         $state['rooms'][$roomId] = $room;
         $state['players'][$playerId]['screen'] = 'waiting';
+    }
+
+    public static function setRoomTeam(array &$state, string $playerId, int $team, string $memberId = '', ?int $botIndex = null): void
+    {
+        $room = self::activeRoom($state, $playerId);
+        if (!$room || $room['status'] !== 'waiting' || !($room['isPublic'] ?? false) || !in_array($team, [0, 1], true)) throw new DomainException('Não foi possível alterar a equipe.');
+        if ($botIndex !== null) {
+            if ($room['ownerId'] !== $playerId || $botIndex < 0 || $botIndex >= (int)($room['botCount'] ?? 0)) throw new DomainException('Somente o criador pode escolher a equipe dos bots.');
+            $state['rooms'][$room['id']]['botTeams'][$botIndex] = $team;
+            return;
+        }
+        $memberId = $memberId !== '' ? $memberId : $playerId;
+        if ($memberId !== $playerId && $room['ownerId'] !== $playerId) throw new DomainException('Somente o criador pode alterar a equipe de outro jogador.');
+        $found = false;
+        foreach ($room['humanMembers'] as $member) if ($member['id'] === $memberId) $found = true;
+        if (!$found) throw new DomainException('Jogador não está nesta sala.');
+        $teamSize = count(array_filter($room['humanMembers'], static fn(array $member): bool => $member['id'] !== $memberId && (int)($member['team'] ?? 0) === $team));
+        if ($teamSize >= 2) throw new DomainException('Cada equipe pode ter no máximo dois jogadores.');
+        foreach ($state['rooms'][$room['id']]['humanMembers'] as &$member) if ($member['id'] === $memberId) $member['team'] = $team;
+        unset($member);
+    }
+
+    public static function setRoomBots(array &$state, string $playerId, int $count): void
+    {
+        $room = self::activeRoom($state, $playerId);
+        if (!$room || $room['status'] !== 'waiting' || !($room['isPublic'] ?? false) || $room['ownerId'] !== $playerId) throw new DomainException('Somente o criador pode ajustar os bots.');
+        if ($count < 0 || $count > 4 - count($room['humanMembers'])) throw new DomainException('Quantidade de bots inválida.');
+        $state['rooms'][$room['id']]['botCount'] = $count;
     }
 
     public static function joinOpenRoom(array &$state, string $playerId, string $roomId): void
@@ -279,6 +309,8 @@ final class LobbyService
         $roomId = $room['id'];
         $state['rooms'][$roomId]['status'] = 'finished';
         $state['rooms'][$roomId]['winnerTeam'] = 1 - ($seat % 2);
+        $state['rooms'][$roomId]['endReason'] = $room['ownerId'] === $playerId ? 'creator_left' : 'player_left';
+        $state['rooms'][$roomId]['endedBy'] = $state['players'][$playerId]['name'] ?? 'Jogador';
         $state['rooms'][$roomId]['finishedAt'] = time();
         $state['rooms'][$roomId]['closedFor'] ??= [];
         $state['rooms'][$roomId]['closedFor'][] = $playerId;
@@ -538,14 +570,15 @@ final class LobbyService
         }
         if ($room['status'] === 'waiting') {
             $seats = [];
-            foreach (range(0, 3) as $seat) {
-                $member = $room['humanMembers'][$seat] ?? null;
+            foreach (array_values($room['humanMembers']) as $seat => $member) {
                 $person = $member ? ($state['players'][$member['id']] ?? null) : null;
                 $seats[] = [
                     'seat' => $seat,
-                    'name' => $member['name'] ?? 'Aguardando jogador',
-                    'type' => $member ? 'human' : 'open',
-                    'team' => $seat % 2,
+                    'name' => $member['name'],
+                    'playerId' => $member['id'],
+                    'playerId' => $member['id'],
+                    'type' => 'human',
+                    'team' => (int)($member['team'] ?? ($seat % 2)),
                     'online' => $member && $person ? time() - (int)($person['lastSeen'] ?? 0) <= 18 : false,
                     'handCount' => 0,
                     'isYou' => $member && $member['id'] === $playerId,
@@ -562,8 +595,11 @@ final class LobbyService
             'voice' => self::publicVoice($room, $playerId, $voiceCursor),
         ];
         if ($room['status'] === 'waiting') {
-            $public['canStartWithBots'] = count($room['humanMembers']) >= 2;
+            $public['canStartWithBots'] = count($room['humanMembers']) >= 2 && (int)($room['botCount'] ?? (4 - count($room['humanMembers']))) === 4 - count($room['humanMembers']);
             $public['openSeats'] = max(0, (int)$room['targetHumans'] - count($room['humanMembers']));
+            $public['botCount'] = (int)($room['botCount'] ?? 4 - count($room['humanMembers']));
+            $public['botTeams'] = array_values($room['botTeams'] ?? []);
+            $public['myTeam'] = (int)($room['humanMembers'][$meSeat]['team'] ?? ($meSeat % 2));
             return $public;
         }
         $round = $room['round'];
@@ -600,7 +636,11 @@ final class LobbyService
         }
         $public['winnerTeam'] = $room['winnerTeam'];
         if ($room['status'] === 'intermission') $public['nextRoundIn'] = max(0, $room['nextRoundAt'] - time());
-        if ($room['status'] === 'finished') $public['finalScore'] = $room['score'];
+        if ($room['status'] === 'finished') {
+            $public['finalScore'] = $room['score'];
+            $public['endReason'] = $room['endReason'] ?? null;
+            $public['endedBy'] = $room['endedBy'] ?? null;
+        }
         return $public;
     }
 
