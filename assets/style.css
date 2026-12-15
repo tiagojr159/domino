@@ -36,6 +36,7 @@
 .toast.show{animation:toast-arrive .3s cubic-bezier(.18,.8,.25,1.2)}
 @keyframes toast-arrive{from{opacity:0;transform:translate(-50%,16px) scale(.97)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
 @media(prefers-reduced-motion:reduce){#app.screen-enter .screen,.ambient-one,.ambient-two,.tile-hand.legal:not(.selected),.seat-badge.current,.turn-chip .presence-dot.online,.connection.online span,.game-table:after,.score-pop,.toast.show{animation:none!important}.button:before{display:none}.entry-panel:hover,.seat-card:hover{transform:none}}
+.home-screen{display:flex;flex-direction:column;align-items:center;gap:14px}.home-screen .home-layout{width:100%;flex:none}.online-room-panel{width:min(100%,1030px);padding:20px 24px;border-radius:18px;animation:fade-in .25s ease both}.online-room-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:12px}.online-room-heading .panel-description{margin:6px 0 0}.online-room-panel .open-room-card{border-color:#8bd59c2a;background:#071c1870}.online-room-panel .open-room-info strong{color:#d9f0cf}.online-room-panel .button{flex:none}@media(max-width:560px){.online-room-panel{padding:16px;border-radius:16px}.online-room-heading{flex-direction:column;gap:7px}.online-room-heading .panel-heading{font-size:17px}.online-room-panel .open-room-card{align-items:flex-start}.online-room-panel .open-room-info small{font-size:9px}.online-room-panel .button{min-height:34px}}
 
 /* Mobile game layout: keep the bots together below the board and enlarge hand tiles vertically. */
 @media(max-width:560px){
@@ -272,3 +273,61 @@
  .game-table>.table-seat.current-turn .mini-backs{display:flex!important;flex:none;flex-direction:row;gap:2px}
  .game-table>.table-seat.current-turn .mini-back{width:7px;height:5px}
 }
+.mode-actions [data-action="multiplayer"]{border-color:#6ca9e855;background:linear-gradient(135deg,#274f70,#1b3a56);color:#e2f1ff;box-shadow:0 5px 16px #2e75a522}
+.mode-actions [data-action="multiplayer"]:hover:not(:disabled){background:linear-gradient(135deg,#32678f,#244b6d);border-color:#8bc6ff}
+
+.table-hands {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(70px, 10vw, 128px);
+  pointer-events: none;
+}
+.table-hand {
+  --skin: #ca9068;
+  --shade: #90583f;
+  position: relative;
+  width: 24px;
+  height: 32px;
+  flex: none;
+  border-radius: 45% 48% 30% 30%;
+  background: linear-gradient(105deg, var(--shade), var(--skin) 65%, var(--shade));
+  box-shadow: 1px 3px 5px #0007;
+  transform: rotate(14deg);
+}
+.table-hand:last-child { transform: scaleX(-1) rotate(14deg); }
+.table-hand i {
+  position: absolute;
+  bottom: 70%;
+  width: 6px;
+  height: 16px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, var(--shade), var(--skin) 62%, #0003);
+}
+.table-hand i:nth-child(1) { left: 1px; height: 12px; }
+.table-hand i:nth-child(2) { left: 6px; height: 16px; }
+.table-hand i:nth-child(3) { left: 11px; height: 18px; }
+.table-hand i:nth-child(4) { left: 16px; height: 15px; }
+.table-hand i:nth-child(5) { left: 20px; bottom: 34%; height: 13px; transform: rotate(32deg); }
+.table-seat.top .table-hands { transform: rotate(180deg); }
+.table-seat.left .table-hands { transform: rotate(90deg); }
+.table-seat.right .table-hands { transform: rotate(-90deg); }
+.table-seat.left .table-hand { --skin: #a36a47; --shade: #683b2b; }
+.table-seat.top .table-hand { --skin: #e0aa83; --shade: #a86b4b; }
+.table-seat.right .table-hand { --skin: #b97c5c; --shade: #764331; }
+.table-seat .seat-badge,
+.table-seat .revealed-hand { position: relative; z-index: 1; }
+
+@media (max-width: 560px) {
+  .game-table { display: grid; grid-template-columns: 32px minmax(0, 1fr) 32px; grid-template-rows: auto minmax(190px, auto) auto; }
+  .game-table > .table-seat[data-seat] { display: flex !important; flex-direction: column; min-height: 44px; max-width: 100%; margin: 0; }
+  .game-table > .table-seat[data-seat] .table-hands { gap: 56px; scale: .72; }
+  .game-table > .table-seat.center { width: 100%; }
+  .game-table > .table-seat[data-seat]:not(.current-turn):not(.revealed-seat) .seat-badge { display: none; }
+  .game-table > .table-seat.revealed-seat .seat-badge { display: flex; min-width: 0; }
+  .game-table > .table-seat:is(.left,.right) .seat-badge .avatar { display: none; }
+  .game-table > .table-seat:is(.left,.right) .seat-label strong { max-width: 30px; }
+}
+.table-seat.revealed-seat{flex-direction:column;gap:4px}.revealed-hand{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px;max-width:100%}.revealed-hand .revealed-tile{width:32px;height:19px;padding:1px;border-radius:4px;cursor:default;box-shadow:0 2px 6px #0005}.revealed-hand .revealed-tile .pip{width:2px;height:2px}.revealed-hand .revealed-tile.revealed-highlight{z-index:2;transform:translateY(-2px) scale(1.06);border-color:#fff0a2;background:linear-gradient(145deg,#fff3b0,#efd16c 75%,#d5ad4c);box-shadow:0 0 0 2px #ffe98a88,0 0 16px #ffdf6677,inset 0 1px 0 #fff9cf}.revealed-hand .revealed-tile.revealed-highlight .domino-half+.domino-half{border-color:#9e8242}

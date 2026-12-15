@@ -30,10 +30,18 @@ try {
         $data = null;
         if ($playerId) {
             $data = $database->transaction(function (array &$state) use ($playerId): array {
-                if (!isset($state['players'][$playerId])) return ['player' => null, 'screen' => 'home'];
+                if (!isset($state['players'][$playerId])) {
+                    return ['player' => null, 'screen' => 'home', 'openRooms' => LobbyService::listOpenRooms($state)];
+                }
                 return LobbyService::currentState($state, $playerId);
             });
             if (!$data['player']) unset($_SESSION['domino_player_id']);
+        } else {
+            $data = $database->read(static fn(array $state): array => [
+                'player' => null,
+                'screen' => 'home',
+                'openRooms' => LobbyService::listOpenRooms($state),
+            ]);
         }
         echo json_encode(['ok' => true, 'csrf' => $_SESSION['domino_csrf'], 'state' => $data], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         exit;

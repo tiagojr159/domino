@@ -4006,5 +4006,220 @@
         "closedFor": [
             "e5295174cad5a3b6bc6ab83833a41536"
         ]
+    },
+    "dd8c3bf409b6de9c504b": {
+        "id": "dd8c3bf409b6de9c504b",
+        "mode": "solo",
+        "status": "finished",
+        "ownerId": "e5295174cad5a3b6bc6ab83833a41536",
+        "humanMembers": [
+            {
+                "id": "e5295174cad5a3b6bc6ab83833a41536",
+                "name": "tiago"
+            }
+        ],
+        "targetHumans": 1,
+        "targetScore": 6,
+        "score": [
+            0,
+            0
+        ],
+        "players": [
+            {
+                "id": "e5295174cad5a3b6bc6ab83833a41536",
+                "name": "tiago",
+                "type": "human"
+            },
+            {
+                "id": "bot-1",
+                "name": "Bot 2",
+                "type": "bot"
+            },
+            {
+                "id": "bot-2",
+                "name": "Bot 3",
+                "type": "bot"
+            },
+            {
+                "id": "bot-3",
+                "name": "Bot 4",
+                "type": "bot"
+            }
+        ],
+        "round": {
+            "number": 1,
+            "hands": [
+                [
+                    {
+                        "key": "2-3",
+                        "a": 2,
+                        "b": 3
+                    },
+                    {
+                        "key": "5-5",
+                        "a": 5,
+                        "b": 5
+                    },
+                    {
+                        "key": "1-2",
+                        "a": 1,
+                        "b": 2
+                    },
+                    {
+                        "key": "3-4",
+                        "a": 3,
+                        "b": 4
+                    },
+                    {
+                        "key": "3-5",
+                        "a": 3,
+                        "b": 5
+                    },
+                    {
+                        "key": "1-1",
+                        "a": 1,
+                        "b": 1
+                    }
+                ],
+                [
+                    {
+                        "key": "1-5",
+                        "a": 1,
+                        "b": 5
+                    },
+                    {
+                        "key": "2-4",
+                        "a": 2,
+                        "b": 4
+                    },
+                    {
+                        "key": "5-6",
+                        "a": 5,
+                        "b": 6
+                    },
+                    {
+                        "key": "3-3",
+                        "a": 3,
+                        "b": 3
+                    },
+                    {
+                        "key": "6-6",
+                        "a": 6,
+                        "b": 6
+                    },
+                    {
+                        "key": "0-6",
+                        "a": 0,
+                        "b": 6
+                    }
+                ],
+                [
+                    {
+                        "key": "0-2",
+                        "a": 0,
+                        "b": 2
+                    },
+                    {
+                        "key": "1-3",
+                        "a": 1,
+                        "b": 3
+                    },
+                    {
+                        "key": "0-3",
+                        "a": 0,
+                        "b": 3
+                    },
+                    {
+                        "key": "2-5",
+                        "a": 2,
+                        "b": 5
+                    },
+                    {
+                        "key": "0-0",
+                        "a": 0,
+                        "b": 0
+                    },
+                    {
+                        "key": "1-4",
+                        "a": 1,
+                        "b": 4
+                    }
+                ],
+                [
+                    {
+                        "key": "4-6",
+                        "a": 4,
+                        "b": 6
+                    },
+                    {
+                        "key": "3-6",
+                        "a": 3,
+                        "b": 6
+                    },
+                    {
+                        "key": "1-6",
+                        "a": 1,
+                        "b": 6
+                    },
+                    {
+                        "key": "4-4",
+                        "a": 4,
+                        "b": 4
+                    },
+                    {
+                        "key": "2-2",
+                        "a": 2,
+                        "b": 2
+                    },
+                    {
+                        "key": "2-6",
+                        "a": 2,
+                        "b": 6
+                    }
+                ]
+            ],
+            "dorme": [
+                {
+                    "key": "0-4",
+                    "a": 0,
+                    "b": 4
+                },
+                {
+                    "key": "0-5",
+                    "a": 0,
+                    "b": 5
+                },
+                {
+                    "key": "4-5",
+                    "a": 4,
+                    "b": 5
+                },
+                {
+                    "key": "0-1",
+                    "a": 0,
+                    "b": 1
+                }
+            ],
+            "board": [],
+            "leftEnd": null,
+            "rightEnd": null,
+            "currentSeat": 1,
+            "openingSeat": 1,
+            "openingTileKey": "6-6",
+            "openingAnyTile": false,
+            "anchorTileKey": null,
+            "passStreak": 0,
+            "passHistory": [],
+            "events": [],
+            "status": "playing",
+            "roundResult": null
+        },
+        "createdAt": 1796789818,
+        "nextRoundAt": null,
+        "winnerTeam": 1,
+        "finishedAt": 1796789821,
+        "closedFor": [
+            "e5295174cad5a3b6bc6ab83833a41536"
+        ]
     }
 }

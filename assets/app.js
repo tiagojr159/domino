@@ -30,9 +30,13 @@
   let celebratedRoundKey = '';
   let roundShuffleKey = '';
   let roundShuffleStartedAt = 0;
+  let closingRevealTimer = null;
+  let closingRevealKey = '';
   let roundBatidaKey = '';
   let roundBatidaTileKey = '';
   let roundBatidaStartedAt = 0;
+  const batidaAudio = new Audio('https://sfxmint.com/dl/domino-09.mp3');
+  batidaAudio.preload = 'none';
   let scoreSnapshot = {roomId: '', a: null, b: null};
   let voiceCallId = '';
   let voiceConnectionId = '';
@@ -397,6 +401,9 @@
       roundBatidaKey = batidaKey;
       roundBatidaTileKey = winningTileKey;
       roundBatidaStartedAt = Date.now();
+      if (soundOn && before?.room?.id === room.id && before.room.roundNumber === room.roundNumber) {
+        batidaAudio.play().catch(() => { if (soundOn) playSound('tile'); });
+      }
       const highlightRoomId = room.id;
       const highlightRoundNumber = room.roundNumber;
       window.setTimeout(() => {
@@ -437,15 +444,20 @@
     voiceUpdateChain = voiceUpdateChain.then(() => handleVoiceState(next.room)).catch(() => {});
   }
   async function sync() {
-    if (polling || !csrf || !current?.player || (document.visibilityState === 'hidden' && !voiceEnabled)) return;
+    if (polling || !csrf || (document.visibilityState === 'hidden' && !voiceEnabled)) return;
     polling = true;
     const requestVersion = voiceRequestVersion;
     try {
-      const response = await request('state', {voiceCursor});
-      if (requestVersion === voiceRequestVersion) saveState(extractState(response));
+      if (current?.player) {
+        const response = await request('state', {voiceCursor});
+        if (requestVersion === voiceRequestVersion) saveState(extractState(response));
+      } else {
+        const response = await request('bootstrap');
+        csrf = response.csrf || csrf;
+        saveState(response.state || {player: null, screen: 'home'}, false);
+      }
     } catch (error) {
       setConnection(false);
-      if (current && !current.player) showToast(error.message);
     } finally {
       polling = false;
     }
@@ -642,7 +654,7 @@
     const focusValue = focused?.value;
     const selection = focused && typeof focused.selectionStart === 'number' ? focused.selectionStart : null;
     if (settingsOpen) app.innerHTML = renderSettings();
-    else if (!next?.player) app.innerHTML = renderHome(null);
+    else if (!next?.player) app.innerHTML = renderHome(next);
     else if (next.screen === 'home') app.innerHTML = renderHome(next);
     else if (next.screen === 'lobby') app.innerHTML = renderLobby(next);
     else if (next.screen === 'waiting') app.innerHTML = renderWaiting(next);
@@ -666,7 +678,8 @@
   function renderHome(state) {
     const name = state?.player?.name || '';
     const stats = state?.player?.stats || {};
-    return `<section class="screen home-layout">
+    const openRooms = state?.openRooms || [];
+    return `<section class="screen home-screen"><div class="home-layout">
       <div class="home-copy">
         <div class="eyebrow">A mesa está posta</div>
         <h1 class="display-title">Estratégia, parceria<br>e uma boa partida.</h1>
@@ -684,9 +697,11 @@
           <div><label class="field-label" for="target-score">Pontos para vencer</label><select class="select-input" id="target-score" data-field="score" data-preserve="score">${[1,2,3,4,6,8,10,12,15,20,25,30].map(n => `<option value="${n}" ${n === 6 ? 'selected' : ''}>${n} pontos</option>`).join('')}</select><p class="field-help">O padrão da mesa é 6.</p></div>
           <div><label class="field-label" for="game-mode">Sua partida</label><div id="game-mode" class="field-help" style="padding-top:9px">Escolha abaixo.</div></div>
         </div>
-        <div class="mode-actions"><button class="button button-primary" data-action="solo">♟ Jogar contra bots</button><button class="button button-secondary" data-action="multiplayer">♧ Chamar amigos</button></div>
+        <div class="mode-actions"><button class="button button-primary" data-action="solo">♟ Jogar contra bots</button><button class="button button-secondary" data-action="multiplayer">♧ Jogar com amigos</button></div>
         <button class="button button-secondary settings-entry" data-action="settings">⚙ Configurações</button>
       </section>
+    </div>
+    ${openRooms.length ? `<section class="panel online-room-panel" aria-label="Mesas com jogadores online"><div class="online-room-heading"><div><div class="eyebrow">Jogue com a comunidade</div><h2 class="panel-heading">Mesas com jogadores online</h2><p class="panel-description">Entre em uma partida em andamento e jogue junto.</p></div><span class="online-count">● ${openRooms.length} ${openRooms.length === 1 ? 'mesa aberta' : 'mesas abertas'}</span></div><div class="open-room-list">${openRooms.map(room => `<article class="open-room-card"><div class="open-room-info"><strong>● ${room.onlinePlayers.map(player => esc(player)).join(' · ')} ${room.onlinePlayers.length === 1 ? 'está online' : 'estão online'}</strong><small>Rodada ${room.roundNumber} · ${room.score[0]} × ${room.score[1]} · ${room.openSeats} ${room.openSeats === 1 ? 'vaga para jogador' : 'vagas para jogadores'}</small></div><button class="button button-primary button-small" data-action="join-room" data-id="${esc(room.id)}">Jogar junto</button></article>`).join('')}</div></section>` : ''}
     </section>`;
   }
   function renderSettings() {
@@ -742,16 +757,22 @@
   function seatMarkup(seat, room) {
     const relative = (seat.seat - room.mySeat + 4) % 4;
     const position = ['bottom','right','top','left'][relative];
+    const hand = '<span class="table-hand"><i></i><i></i><i></i><i></i><i></i></span>';
+    const hands = `<span class="table-hands" aria-hidden="true">${hand}${hand}</span>`;
     const currentTurn = room.status === 'playing' && seat.isTurn;
     const teamLabel = Number(seat.team) === room.mySeat % 2 ? 'Sua equipe' : 'Adversários';
     const remaining = Math.max(0, Number(seat.handCount) || 0);
-    const backs = remaining ? `<div class="mini-backs" role="img" aria-label="${remaining} pedras restantes">${Array.from({length:remaining},()=>'<i class="mini-back" aria-hidden="true"></i>').join('')}</div>` : '';
+    const revealedHand = room.roundResult?.reason === 'fechamento' ? room.revealedHands?.[seat.seat] : null;
+    const isRevealed = Array.isArray(revealedHand);
+    const highlightReveal = isRevealed && Number(room.revealUntil) * 1000 > Date.now();
+    const backs = !isRevealed && remaining ? `<div class="mini-backs" role="img" aria-label="${remaining} pedras restantes">${Array.from({length:remaining},()=>'<i class="mini-back" aria-hidden="true"></i>').join('')}</div>` : '';
+    const revealedTiles = isRevealed ? `<div class="revealed-hand" role="group" aria-label="Pedras restantes de ${esc(seat.name)}">${revealedHand.map(tile=>tileMarkup(tile.a,tile.b,`revealed-tile ${highlightReveal?'revealed-highlight':''}`)).join('')}</div>` : '';
     const turnDetail = currentTurn && seat.turnDeadline
       ? `<small class="bot-thinking">${seat.type === 'bot' ? 'Pensando para jogar' : (seat.isYou ? 'Sua vez · ' : 'Tempo para jogar · ')}<span class="bot-countdown" data-deadline="${Number(seat.turnDeadline)}">${seat.type === 'bot' ? 5 : 30}</span>s</small>`
       : currentTurn
         ? `<small class="bot-thinking">Sua vez de jogar</small>`
         : `<small>${teamLabel}${seat.online?'':' · reconectando'}</small>`;
-    return `<div class="table-seat ${position} ${seat.isYou ? 'you-seat' : ''} ${seat.type === 'bot' && !seat.isYou ? 'bot-seat' : ''} ${seat.isThinking ? 'thinking' : ''} ${currentTurn ? 'current-turn' : ''}" data-seat="${seat.seat}" data-team="${seat.team}"><div class="seat-badge ${currentTurn?'current':''}"><span class="avatar">${initials(seat.name)}</span><span class="seat-label"><strong>${esc(seat.name)}${seat.isYou?' (você)':''}</strong>${turnDetail}</span>${backs}</div></div>`;
+    return `<div class="table-seat ${position} ${seat.isYou ? 'you-seat' : ''} ${seat.type === 'bot' && !seat.isYou ? 'bot-seat' : ''} ${seat.isThinking ? 'thinking' : ''} ${currentTurn ? 'current-turn' : ''} ${isRevealed ? 'revealed-seat' : ''}" data-seat="${seat.seat}" data-team="${seat.team}"><div class="seat-badge ${currentTurn?'current':''}"><span class="avatar">${initials(seat.name)}</span><span class="seat-label"><strong>${esc(seat.name)}${seat.isYou?' (você)':''}</strong>${turnDetail}</span>${backs}</div>${hands}${revealedTiles}</div>`;
   }
   function updateBotCountdowns() {
     const now = Date.now();
@@ -949,8 +970,14 @@
   function roundMessage(room) {
     const result = room.roundResult;
     if (!result) return '';
-    let detail = result.winnerTeam === null ? 'Fechamento empatado. Nova distribuição em instantes.' : `Equipe ${result.winnerTeam===0?'A':'B'} marcou ${result.points} ${result.points===1?'ponto':'pontos'} na ${esc(result.kind)}.`;
-    if (result.pipTotals) detail += ` Pedras restantes: ${result.pipTotals[0]} × ${result.pipTotals[1]} pontos.`;
+    let detail = result.reason === 'fechamento'
+      ? result.winnerTeam === null
+        ? 'Fechamento empatado. As pedras restantes foram reveladas.'
+        : `Fechamento: Equipe ${result.winnerTeam===0?'A':'B'} venceu com a menor soma de pontos nas pedras e marcou ${result.points} ${result.points===1?'ponto':'pontos'}. As pedras restantes foram reveladas.`
+      : result.winnerTeam === null
+        ? 'Rodada empatada. Nova distribuição em instantes.'
+        : `Equipe ${result.winnerTeam===0?'A':'B'} marcou ${result.points} ${result.points===1?'ponto':'pontos'} na ${esc(result.kind)}.`;
+    if (result.pipTotals) detail += ` Soma das pedras: Equipe A ${result.pipTotals[0]} · Equipe B ${result.pipTotals[1]} pontos.`;
     return `<div class="round-banner ${room.status==='intermission'?'intermission':''}">${detail}${room.status==='intermission'?`<br><small>Próxima rodada em ${room.nextRoundIn||0}s · placar ${room.score[0]} × ${room.score[1]}</small>`:''}</div>`;
   }
   function eventSummary(room) {
@@ -968,6 +995,20 @@
     const scoreBChanged = sameScoreRoom && scoreSnapshot.b !== room.score[1];
     scoreSnapshot = {roomId: room.id, a: room.score[0], b: room.score[1]};
     const roundKey = `${room.id}:${room.roundNumber||1}`;
+    const revealKey = room.roundResult?.reason === 'fechamento' ? roundKey : '';
+    if (revealKey !== closingRevealKey) {
+      clearTimeout(closingRevealTimer);
+      closingRevealTimer = null;
+      closingRevealKey = revealKey;
+    }
+    const revealRemaining = Number(room.revealUntil) * 1000 - Date.now();
+    if (revealKey && revealRemaining > 0 && !closingRevealTimer) {
+      closingRevealTimer = setTimeout(() => {
+        closingRevealTimer = null;
+        if (current?.room?.id === room.id && current.room.roundNumber === room.roundNumber
+          && current.room.roundResult?.reason === 'fechamento') render(current);
+      }, revealRemaining);
+    }
     const dealing = animatedHandRound !== roundKey;
     const oldBoard = animatedBoardRound === roundKey ? previousBoardKeys : new Set();
     const arrivingKeys = new Set((room.board||[]).filter(entry=>!oldBoard.has(entry.tile.key)).map(entry=>entry.tile.key));
@@ -980,11 +1021,12 @@
     const isTurn = room.status==='playing' && room.currentSeat===mySeat;
     const legal = room.legalOptions || {};
     const hand = room.ownHand || [];
+    const closingRound = room.roundResult?.reason === 'fechamento';
     if (selectedTile && !legal[selectedTile]) selectedTile = null;
     const otherSeats = room.seats.map(seat=>seatMarkup(seat,room)).join('');
-    const countMarkers = room.seats.map(seat=>handCountMarkerMarkup(seat,room)).join('');
+    const countMarkers = room.roundResult?.reason === 'fechamento' ? '' : room.seats.map(seat=>handCountMarkerMarkup(seat,room)).join('');
     const board = room.board?.length ? room.board.map((entry,index)=>boardTile(entry,index,arrivingKeys.has(entry.tile.key),shuffleElapsed,room.board.length,entry.tile.key===room.anchorTileKey)).join('') : `<div class="board-empty">A mesa espera a primeira pedra.<small>O maior carroção da rodada abre o jogo.</small></div>`;
-    const handTiles = hand.map((tile,index)=>{
+    const handTiles = closingRound ? '' : hand.map((tile,index)=>{
       const sides = legal[tile.key] || [];
       const legalClass = sides.length?'legal':'not-legal';
       const selectedClass = selectedTile===tile.key?'selected':'';
@@ -1004,8 +1046,8 @@
         ${resultPanel}
       <div class="game-topline"><div class="game-title-wrap"><h2 class="display-title">Placar da partida</h2><span class="round-label">Rodada ${room.roundNumber||1}</span></div><div class="scoreboard" aria-label="Placar: Equipe A ${room.score[0]}, Equipe B ${room.score[1]}"><div class="score-team team-a"><span>Equipe A</span><strong>${room.score[0]}</strong></div><span class="score-separator">×</span><div class="score-team team-b"><span>Equipe B</span><strong>${room.score[1]}</strong></div></div></div>
       <div class="game-table" aria-label="Mesa de dominó">${otherSeats}<div class="table-hand-counts" aria-label="Pedras restantes por jogador">${countMarkers}</div><div class="table-seat center"><div class="board-zone"><div class="board-pieces ${roundShuffleActive?'round-shuffling':''}" data-round="${esc(roundKey)}">${board}</div><div class="board-values"><span>↑ ${room.leftEnd===null?'—':room.leftEnd}</span><span>${room.rightEnd===null?'—':room.rightEnd} ↓</span></div></div>${dropActions?`<div class="side-actions">${dropActions}</div>`:''}</div></div>
-      ${room.status!=='finished'&&room.roundResult?roundMessage(room):''}
-      <section class="hand-area"><div class="hand-heading"><strong>Sua mão</strong><span>${hand.length} ${hand.length===1?'pedra':'pedras'}</span></div><div class="hand">${handTiles||'<span class="subtle">Você bateu nesta rodada.</span>'}</div><div class="hand-help">${esc(helper)}</div>
+      ${room.roundResult&&(room.status!=='finished'||room.roundResult.reason==='fechamento')?roundMessage(room):''}
+      <section class="hand-area"><div class="hand-heading"><strong>Sua mão</strong><span>${hand.length} ${hand.length===1?'pedra':'pedras'}</span></div><div class="hand">${handTiles||(closingRound?'<span class="subtle">Pedras restantes reveladas junto aos assentos.</span>':'<span class="subtle">Você bateu nesta rodada.</span>')}</div><div class="hand-help">${esc(helper)}</div>
         ${isTurn&&room.canPass?'<div class="game-actions"><button class="button button-secondary pass-button" data-action="pass">Passar a vez</button></div>':''}
       </section>
       <div class="game-bottom"><div class="event-strip">${eventSummary(room)}</div>${room.status==='finished'?'<div class="sound-hint">Resultado salvo no ranking.</div>':'<button class="button button-danger button-small" data-action="abandon">Abandonar partida</button>'}</div>
@@ -1042,6 +1084,26 @@
       return;
     }
     if (action === 'join-room') {
+      if (!current?.player) {
+        const input = document.querySelector('[data-field="name"]');
+        const name = input?.value?.trim() || '';
+        if (!name) {
+          showToast('Digite seu nome para entrar.');
+          input?.focus();
+          return;
+        }
+        try {
+          await request('join', {name});
+          const response = await request('join_room', {roomId: button.dataset.id});
+          const next = extractState(response);
+          if (next) saveState(next, true);
+          selectedTile = null;
+        } catch (error) {
+          showToast(error.message);
+          await sync();
+        }
+        return;
+      }
       await perform('join_room', {roomId: button.dataset.id});
       return;
     }

@@ -123,7 +123,7 @@ final class GameService
             $room['score'][$result['winnerTeam']] += $result['points'];
         }
         $room['round']['roundResult'] = $result;
-        $room['roundEndedAt'] = time();
+        $room['roundEndedAt'] = microtime(true);
         if ($room['score'][0] >= $room['targetScore'] || $room['score'][1] >= $room['targetScore']) {
             if ($room['score'][0] === $room['score'][1]) {
                 $room['winnerTeam'] = null;

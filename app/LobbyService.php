@@ -356,21 +356,7 @@ final class LobbyService
             $state['rooms'][$room['id']]['voiceCall']['participants'][$playerId]['lastSeen'] = time();
             $room = $state['rooms'][$room['id']];
         }
-        $openRooms = [];
-        foreach ($state['rooms'] as $candidate) {
-            if (!in_array($candidate['status'], ['playing', 'intermission'], true)) continue;
-            $botSeats = array_filter($candidate['players'], static fn(array $participant): bool => ($participant['type'] ?? '') === 'bot');
-            if (!$botSeats) continue;
-            $openRooms[] = [
-                'id' => $candidate['id'],
-                'players' => array_map(static fn(array $participant): string => $participant['name'], $candidate['players']),
-                'openSeats' => count($botSeats),
-                'score' => $candidate['score'],
-                'targetScore' => $candidate['targetScore'],
-                'roundNumber' => $candidate['round']['number'],
-            ];
-        }
-        usort($openRooms, static fn(array $a, array $b): int => strcmp($a['id'], $b['id']));
+        $openRooms = self::listOpenRooms($state);
         foreach ($state['invites'] as &$pending) {
             if (($pending['status'] ?? '') !== 'pending' || !$room) continue;
             if ($pending['toId'] === $playerId || ($pending['fromId'] === $playerId && ($pending['roomId'] ?? null) !== $room['id'])) {
@@ -423,6 +409,36 @@ final class LobbyService
             'ranking' => array_slice($state['ranking'], 0, 10),
             'recentResults' => array_slice($state['results'], 0, 8),
         ];
+    }
+
+    public static function listOpenRooms(array $state): array
+    {
+        $openRooms = [];
+        foreach ($state['rooms'] as $candidate) {
+            if (!in_array($candidate['status'], ['playing', 'intermission'], true)) continue;
+            $botSeats = array_filter($candidate['players'], static fn(array $participant): bool => ($participant['type'] ?? '') === 'bot');
+            if (!$botSeats) continue;
+            $onlinePlayers = [];
+            foreach ($candidate['players'] as $participant) {
+                if (($participant['type'] ?? '') !== 'human') continue;
+                $person = $state['players'][$participant['id'] ?? ''] ?? null;
+                if ($person && time() - (int)($person['lastSeen'] ?? 0) <= 18) {
+                    $onlinePlayers[] = $person['name'] ?? $participant['name'];
+                }
+            }
+            if (!$onlinePlayers) continue;
+            $openRooms[] = [
+                'id' => $candidate['id'],
+                'players' => array_map(static fn(array $participant): string => $participant['name'], $candidate['players']),
+                'onlinePlayers' => $onlinePlayers,
+                'openSeats' => count($botSeats),
+                'score' => $candidate['score'],
+                'targetScore' => $candidate['targetScore'],
+                'roundNumber' => $candidate['round']['number'],
+            ];
+        }
+        usort($openRooms, static fn(array $a, array $b): int => strcmp($a['id'], $b['id']));
+        return $openRooms;
     }
 
     private static function publicRoom(array $room, string $playerId, array $state, ?int $voiceCursor): array
@@ -508,6 +524,10 @@ final class LobbyService
             return ['type' => 'round_end', 'result' => $event['result']];
         }, array_slice($round['events'], -10));
         $public['roundResult'] = $round['roundResult'];
+        if (($round['roundResult']['reason'] ?? null) === 'fechamento') {
+            $public['revealedHands'] = array_map(static fn(array $hand): array => array_values($hand), $round['hands']);
+            $public['revealUntil'] = (float)($room['roundEndedAt'] ?? microtime(true)) + 4.0;
+        }
         $public['winnerTeam'] = $room['winnerTeam'];
         if ($room['status'] === 'intermission') $public['nextRoundIn'] = max(0, $room['nextRoundAt'] - time());
         if ($room['status'] === 'finished') $public['finalScore'] = $room['score'];
