@@ -21,8 +21,8 @@ $turnCredential = getenv('DOMINO_TURN_CREDENTIAL');
       'urls' => $turnUrl, 'username' => $turnUser, 'credential' => $turnCredential,
   ]), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
   <?php endif; ?>
-  <link rel="stylesheet" href="assets/style.css?v=40">
-  <script src="assets/app.js?v=40" defer></script>
+  <link rel="stylesheet" href="assets/style.css?v=70">
+  <script src="assets/app.js?v=51" defer></script>
 </head>
 <body>
   <div class="ambient ambient-one"></div>
@@ -46,3 +46,16 @@ $turnCredential = getenv('DOMINO_TURN_CREDENTIAL');
   <div id="toast" class="toast" role="status" aria-live="assertive"></div>
 </body>
 </html>
+
+
+
+
+
+
+
+
+
+
+
+
+

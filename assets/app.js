@@ -152,7 +152,7 @@
   };
   const pipCells = {
     0: [], 1: [4], 2: [0, 11], 3: [0, 4, 11], 4: [0, 2, 9, 11],
-    5: [0, 2, 4, 9, 11], 6: [0, 2, 3, 5, 9, 11],
+    5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8],
     7: [0, 2, 3, 5, 6, 9, 11], 8: [0, 2, 3, 5, 6, 8, 9, 11],
     9: [0, 2, 3, 4, 5, 6, 8, 9, 11], 10: [0, 2, 3, 4, 5, 6, 8, 9, 10, 11],
     11: [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11], 12: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
@@ -408,7 +408,7 @@
     }
     const room = next.room;
     const previousRoom = before?.room;
-    if (previousRoom?.id === room?.id && previousRoom.roundNumber === room.roundNumber) {
+    if (room && previousRoom && previousRoom.id === room.id && previousRoom.roundNumber === room.roundNumber) {
       const previousPasses = new Set((previousRoom.events || [])
         .filter(event => event.type === 'pass')
         .map(event => `${event.seat}:${event.at || ''}`));
@@ -1108,9 +1108,11 @@
     const hand = room.ownHand || [];
     const handsRevealed = Array.isArray(room.revealedHands);
     if (selectedTile && !legal[selectedTile]) selectedTile = null;
-    const tableHands = ['top', 'right', 'bottom', 'left'].map(edge =>
-      `<img class="table-edge-hands ${edge}" src="assets/table-hands.png" alt="">`
-    ).join('');
+    const handGif = name => `images/GIF do ChatGPT 16 de dez. de 2026, 17_47_${name}.gif`;
+    const tableHands = `<div class="table-edge-hands top hand-pair" aria-hidden="true"><img class="top-hand-a" src="${handGif('27-2')}"><img class="top-hand-b" src="${handGif('33-7')}"></div>
+      <div class="table-edge-hands right hand-pair cigarette-pair" aria-hidden="true"><img src="${handGif('33-7')}"><img src="${handGif('31-6')}"></div>
+      <div class="table-edge-hands bottom hand-pair" aria-hidden="true"><img class="bottom-hand-a" src="${handGif('33-7')}"><img class="bottom-hand-b" src="${handGif('29-4')}"></div>
+      <div class="table-edge-hands left hand-pair open-pair" aria-hidden="true"><img src="${handGif('33-7')}"><img src="${handGif('33-7')}"></div>`;
     const revealedDorme = Array.isArray(room.revealedDorme) ? room.revealedDorme : null;
     const dormeTotal = Math.max(0, Number(room.dormeCount) || revealedDorme?.length || 0);
     const dormeCount = Math.min(4, dormeTotal);
@@ -1139,8 +1141,8 @@
       return `<button class="button ${selectedTile ? 'button-warm' : 'button-secondary'} end-drop" data-action="play-side" data-side="${side}">${label}</button>`;
     }).join('') : '';
     const helper = room.status === 'intermission' ? `Rodada ${room.roundNumber} encerrada. O placar continua valendo para a partida.` : !isTurn ? 'Aguarde sua vez. Suas pedras ficam visíveis apenas para você.' : !Object.keys(legal).length ? 'Você não tem pedra compatível. Passe a vez.' : sides.length > 1 ? 'Escolha uma ponta ou arraste a pedra até ela.' : 'Clique numa pedra destacada ou arraste-a até uma ponta.';
-    const resultPanel = room.status === 'finished' ? `<div class="finish-panel"><div class="eyebrow">${room.endReason === 'creator_left' ? 'Partida encerrada · criador saiu' : 'Partida concluída'} · ${room.score[0]} × ${room.score[1]}</div><h2>${room.endReason === 'creator_left' ? `${esc(room.endedBy || 'O criador')} saiu. A partida foi encerrada para todos.` : room.winnerTeam === myTeam ? 'Boa partida — sua equipe venceu!' : room.winnerTeam === null ? 'A partida terminou empatada.' : 'Fim de jogo. Vamos para a próxima?'}</h2><p>${room.endReason === 'creator_left' ? 'A mesa foi fechada porque quem iniciou a partida saiu.' : room.winnerTeam === myTeam ? 'Seus pontos foram registrados no ranking.' : 'A pontuação da partida foi salva no histórico.'}</p><div class="finish-actions"><button class="button button-primary" data-action="leave-room">Voltar ao lobby</button><button class="button button-secondary" data-action="new-solo">Nova partida com bots</button></div></div>` : '';
-    return `<div class="game-layout"><section class="screen game-screen">
+    const resultPanel = room.status === 'finished' ? `<div class="finish-panel"><div class="eyebrow">${room.endReason === 'creator_left' ? 'Partida encerrada · criador saiu' : 'Partida concluída'} · ${room.score[0]} × ${room.score[1]}</div><h2>${room.endReason === 'creator_left' ? `${esc(room.endedBy || 'O criador')} saiu. A partida foi encerrada para todos.` : room.winnerTeam === myTeam ? 'Boa partida — sua equipe venceu!' : room.winnerTeam === null ? 'A partida terminou empatada.' : 'Fim de jogo. Vamos para a próxima?'}</h2><p>${room.endReason === 'creator_left' ? 'A mesa foi fechada porque quem iniciou a partida saiu.' : room.winnerTeam === myTeam ? 'Seus pontos foram registrados no ranking.' : 'A pontuação da partida foi salva no histórico.'}</p><div class="finish-actions"><button class="button button-primary" data-action="leave-room">Voltar ao lobby</button></div></div>` : '';
+    return `<div class="game-layout">${resultPanel}<section class="screen game-screen">
       <div class="game-topline"><div class="game-title-wrap"><h2 class="display-title">Placar da partida</h2><span class="round-label">Rodada ${room.roundNumber || 1}</span></div><div class="scoreboard" aria-label="Placar: Equipe A ${room.score[0]}, Equipe B ${room.score[1]}"><div class="score-team team-a"><span>Equipe A</span><strong>${room.score[0]}</strong></div><span class="score-separator">×</span><div class="score-team team-b"><span>Equipe B</span><strong>${room.score[1]}</strong></div></div></div>
       <div class="game-table${tableRevealClass}" aria-label="Mesa de dominó"><div class="table-hands-layer" aria-hidden="true">${tableHands}</div>${dormeTiles}${otherSeats}<div class="table-hand-counts" aria-label="Pedras restantes por jogador">${countMarkers}</div><div class="table-seat center"><div class="board-zone"><div class="board-pieces ${roundShuffleActive ? 'round-shuffling' : ''}" data-round="${esc(roundKey)}">${board}</div><div class="board-values"><span>↑ ${room.leftEnd === null ? '—' : room.leftEnd}</span><span>${room.rightEnd === null ? '—' : room.rightEnd} ↓</span></div></div>${dropActions ? `<div class="side-actions">${dropActions}</div>` : ''}</div></div>
       ${room.roundResult && (room.status !== 'finished' || room.roundResult.reason === 'fechamento') ? roundMessage(room) : ''}
@@ -1148,7 +1150,7 @@
         ${isTurn && room.canPass ? '<div class="game-actions"><button class="button button-secondary pass-button" data-action="pass">Tocar a vez</button></div>' : ''}
       </section>`}
       <div class="game-bottom"><div class="event-strip">${eventSummary(room)}</div>${room.status === 'finished' ? '<div class="sound-hint">Resultado salvo no ranking.</div>' : '<button class="button button-danger button-small" data-action="abandon">Abandonar partida</button>'}</div>
-    </section>${resultPanel}</div>`;
+    </section></div>`;
   }
 
   app.addEventListener('click', async (event) => {
