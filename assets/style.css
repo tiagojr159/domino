@@ -103,7 +103,7 @@ button {
   display: block;
   margin-top: 5px;
   color: var(--mint);
-  font-size: 8px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: .24em
 }
@@ -1359,6 +1359,52 @@ button {
 .hand .tile-hand {
   animation: deal .42s cubic-bezier(.18, .75, .4, 1) both;
   animation-delay: calc(var(--index)*.035s)
+}
+
+.hand .pass-tile {
+  appearance: none;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  color: #43534a;
+  opacity: .78;
+  font-size: 8px;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: .035em;
+}
+
+.hand .pass-tile-label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  white-space: nowrap;
+}
+
+.hand .pass-tile-label + .pass-tile-label {
+  border-top: 1px solid #9ba294;
+}
+
+.hand .pass-tile:hover:not(:disabled) {
+  transform: translateY(-7px);
+  box-shadow: 0 9px 15px #0006;
+}
+
+.hand .pass-tile:disabled {
+  cursor: wait;
+  opacity: .5;
+}
+
+@media (max-width: 560px) {
+  .hand .pass-tile {
+    font-size: 10px;
+  }
 }
 
 @keyframes deal {
@@ -4512,4 +4558,11 @@ button {
   }
   .game-table.hands-revealed .revealed-hand .revealed-tile { width: 54px; height: 34px; }
   .game-table.hands-revealed .revealed-hand .revealed-tile .pip { width: 3.5px; height: 3.5px; }
+}
+
+@media (min-width: 561px) {
+  .game-table {
+    min-height: 320px;
+    grid-template-rows: minmax(36px, auto) minmax(190px, 1fr) minmax(36px, auto);
+  }
 }

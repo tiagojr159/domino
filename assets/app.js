@@ -4,6 +4,7 @@
   const app = document.getElementById('app');
   const toast = document.getElementById('toast');
   const connection = document.getElementById('connection');
+  const settingsButton = document.getElementById('settings-toggle');
   const soundButton = document.getElementById('sound-toggle');
   let csrf = '';
   let current = null;
@@ -42,6 +43,9 @@
   batidaAudio.preload = 'none';
   const dominoImpactAudio = new Audio(encodeURI('2 pedras de domino batendo uma na outra.mp3'));
   dominoImpactAudio.preload = 'auto';
+  // Domino shuffle by freesound_community, from Pixabay (Pixabay Content License).
+  const dominoShuffleAudio = new Audio('assets/domino-shuffle.mp3');
+  dominoShuffleAudio.preload = 'auto';
   let scoreSnapshot = { roomId: '', a: null, b: null };
   let voiceCallId = '';
   let voiceConnectionId = '';
@@ -411,9 +415,9 @@
     if (room && previousRoom && previousRoom.id === room.id && previousRoom.roundNumber === room.roundNumber) {
       const previousPasses = new Set((previousRoom.events || [])
         .filter(event => event.type === 'pass')
-        .map(event => `${event.seat}:${event.at || ''}`));
+        .map(event => event.id ?? `${event.seat}:${event.at || ''}`));
       const newPass = [...(room.events || [])].reverse().find(event => event.type === 'pass'
-        && !previousPasses.has(`${event.seat}:${event.at || ''}`));
+        && !previousPasses.has(event.id ?? `${event.seat}:${event.at || ''}`));
       if (newPass && soundOn) {
         dominoImpactAudio.currentTime = 0;
         dominoImpactAudio.play().catch(() => playSound('tile'));
@@ -568,17 +572,21 @@
   function playShuffleSounds(room, key, startAt) {
     if (!soundOn || roundShuffleSoundKey === key) return;
     roundShuffleSoundKey = key;
-    [0, 450, 950, 1450, 1950, 2450, 2950, 3450, 3950, 4450].forEach(offset => {
-      const delay = startAt + offset - Date.now();
-      if (delay < -450 || delay > 5000) return;
-      window.setTimeout(() => {
-        if (!soundOn || current?.room?.id !== room.id || current.room.roundNumber !== room.roundNumber
-          || current.room.status !== 'intermission') return;
-        const audio = dominoImpactAudio.cloneNode();
-        audio.volume = .55;
-        audio.play().catch(() => playSound('tile'));
-      }, Math.max(0, delay));
-    });
+    const delay = startAt - Date.now();
+    if (delay < -5000 || delay > 10000) return;
+    window.setTimeout(() => {
+      if (!soundOn || current?.room?.id !== room.id || current.room.roundNumber !== room.roundNumber
+        || current.room.status !== 'intermission') return;
+      const audio = dominoShuffleAudio.cloneNode();
+      audio.volume = .58;
+      const movingMsLeft = Math.max(0, 5000 - (Date.now() - startAt));
+      audio.play().then(() => {
+        window.setTimeout(() => {
+          audio.pause();
+          audio.currentTime = 0;
+        }, movingMsLeft);
+      }).catch(() => playSound('tile'));
+    }, Math.max(0, delay));
   }
   function unlockAudio() {
     if (!soundOn) return;
@@ -674,30 +682,6 @@
     });
   }
 
-  function renderTeamRoster(room) {
-    const topLine = app.querySelector('.game-topline');
-    if (!topLine) return;
-    const roster = document.createElement('div');
-    roster.className = 'team-roster';
-    [0, 1].forEach(team => {
-      const teamName = team === 0 ? 'A' : 'B';
-      const players = (room.seats || []).filter(seat => Number(seat.team) === team).sort((a, b) => a.seat - b.seat);
-      const names = players.map(seat => seat.name || 'Jogador');
-      const pair = document.createElement('span');
-      pair.className = 'team-roster-pair ' + (team === 0 ? 'team-a-pair' : 'team-b-pair');
-      pair.setAttribute('aria-label', 'Equipe ' + teamName + ': ' + names.join(' e ') + ', frente a frente');
-      pair.title = 'Equipe ' + teamName + ': ' + names.join(' ↕ ');
-      const label = document.createElement('strong');
-      label.textContent = teamName;
-      const pairNames = document.createElement('span');
-      pairNames.className = 'team-roster-names';
-      pairNames.textContent = names.join(' ↕ ');
-      pair.append(label, pairNames);
-      roster.append(pair);
-    });
-    topLine.after(roster);
-  }
-
   function render(next) {
     const previousBoard = app.querySelector('.board-pieces');
     if (previousBoard) {
@@ -725,7 +709,6 @@
       applyBatidaHighlight(next.room);
       renderVoiceControl(next.room);
       applyTeamIndicators(next.room);
-      renderTeamRoster(next.room);
     }
     if (focusKey) {
       const replacement = app.querySelector(`[data-preserve="${CSS.escape(focusKey)}"]`);
@@ -1133,6 +1116,9 @@
       return `<button type="button" class="domino tile-hand ${dealing ? 'dealing' : ''} ${legalClass} ${selectedClass}" style="--index:${index}" draggable="${sides.length ? 'true' : 'false'}" data-key="${esc(tile.key)}" data-sides="${esc(sides.join(','))}" aria-label="Pedra ${tile.a} e ${tile.b}${sides.length ? ', disponível para jogar' : ', indisponível'}" title="${tile.a}|${tile.b}">${halfMarkup(tile.a)}${halfMarkup(tile.b)}</button>`;
     }).join('');
     const turnText = room.status === 'intermission' ? 'Preparando a próxima rodada…' : room.status === 'playing' ? (isTurn ? 'Sua vez de jogar' : `Vez de ${esc(room.seats[room.currentSeat]?.name || 'jogador')}`) : 'Partida encerrada';
+    const passTile = isTurn && room.canPass
+      ? '<button type="button" class="domino pass-tile" data-action="pass" aria-label="Tocar a vez" title="Tocar a vez"><span class="pass-tile-label">Tocar</span><span class="pass-tile-label">a vez</span></button>'
+      : '';
     const turnSeat = room.seats[room.currentSeat];
     const sides = selectedTile ? legal[selectedTile] || [] : [];
     const possibleSides = [...new Set(Object.values(legal).flat())];
@@ -1146,9 +1132,7 @@
       <div class="game-topline"><div class="game-title-wrap"><h2 class="display-title">Placar da partida</h2><span class="round-label">Rodada ${room.roundNumber || 1}</span></div><div class="scoreboard" aria-label="Placar: Equipe A ${room.score[0]}, Equipe B ${room.score[1]}"><div class="score-team team-a"><span>Equipe A</span><strong>${room.score[0]}</strong></div><span class="score-separator">×</span><div class="score-team team-b"><span>Equipe B</span><strong>${room.score[1]}</strong></div></div></div>
       <div class="game-table${tableRevealClass}" aria-label="Mesa de dominó"><div class="table-hands-layer" aria-hidden="true">${tableHands}</div>${dormeTiles}${otherSeats}<div class="table-hand-counts" aria-label="Pedras restantes por jogador">${countMarkers}</div><div class="table-seat center"><div class="board-zone"><div class="board-pieces ${roundShuffleActive ? 'round-shuffling' : ''}" data-round="${esc(roundKey)}">${board}</div><div class="board-values"><span>↑ ${room.leftEnd === null ? '—' : room.leftEnd}</span><span>${room.rightEnd === null ? '—' : room.rightEnd} ↓</span></div></div>${dropActions ? `<div class="side-actions">${dropActions}</div>` : ''}</div></div>
       ${room.roundResult && (room.status !== 'finished' || room.roundResult.reason === 'fechamento') ? roundMessage(room) : ''}
-      ${handsRevealed ? '' : `<section class="hand-area"><div class="hand-heading"><strong>Sua mão</strong><span>${hand.length} ${hand.length === 1 ? 'pedra' : 'pedras'}</span></div><div class="hand">${handTiles || '<span class="subtle">Você bateu nesta rodada.</span>'}</div><div class="hand-help">${esc(helper)}</div>
-        ${isTurn && room.canPass ? '<div class="game-actions"><button class="button button-secondary pass-button" data-action="pass">Tocar a vez</button></div>' : ''}
-      </section>`}
+      ${handsRevealed ? '' : `<section class="hand-area"><div class="hand-heading"><strong>Sua mão</strong><span>${hand.length} ${hand.length === 1 ? 'pedra' : 'pedras'}</span></div><div class="hand">${passTile}${handTiles || '<span class="subtle">Você bateu nesta rodada.</span>'}</div><div class="hand-help">${esc(helper)}</div></section>`}
       <div class="game-bottom"><div class="event-strip">${eventSummary(room)}</div>${room.status === 'finished' ? '<div class="sound-hint">Resultado salvo no ranking.</div>' : '<button class="button button-danger button-small" data-action="abandon">Abandonar partida</button>'}</div>
     </section></div>`;
   }
@@ -1233,7 +1217,11 @@
       showToast('Selecione uma pedra ou arraste-a até esta ponta.');
       return;
     }
-    if (action === 'pass') return perform('pass');
+    if (action === 'pass') {
+      button.disabled = true;
+      button.classList.add('passing');
+      return perform('pass');
+    }
     if (action === 'abandon') return perform('abandon');
     if (action === 'leave-room') return perform('leave_room');
     if (action === 'new-solo') {
@@ -1277,9 +1265,24 @@
     soundButton.setAttribute('aria-label', soundOn ? 'Desativar sons' : 'Ativar sons');
     if (soundOn) playSound('tile');
   });
+  settingsButton.addEventListener('click', () => {
+    settingsOpen = !settingsOpen;
+    if (current) render(current);
+  });
   window.setInterval(updateBotCountdowns, 250);
   window.addEventListener('resize', layoutBoard, { passive: true });
   document.addEventListener('click', () => {
+    unlockAudio();
+    if (!dominoImpactAudio.dataset.unlocked) {
+      const originalVolume = dominoImpactAudio.volume;
+      dominoImpactAudio.volume = 0;
+      dominoImpactAudio.play().then(() => {
+        dominoImpactAudio.pause();
+        dominoImpactAudio.currentTime = 0;
+        dominoImpactAudio.volume = originalVolume;
+        dominoImpactAudio.dataset.unlocked = 'true';
+      }).catch(() => { dominoImpactAudio.volume = originalVolume; });
+    }
     for (const audio of voiceAudio.values()) {
       if (audio.paused) audio.play().catch(() => { });
     }

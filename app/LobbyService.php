@@ -619,17 +619,17 @@ final class LobbyService
             'tile' => $entry['tile'], 'oriented' => $entry['oriented'], 'side' => $entry['side'],
             'seat' => $entry['seat'], 'name' => $room['players'][$entry['seat']]['name'],
         ], $round['board']);
-        $public['events'] = array_map(static function (array $event) use ($room): array {
+        $public['events'] = array_map(static function (array $event, int $eventIndex) use ($room): array {
             if (($event['type'] ?? '') === 'play') {
-                $publicEvent = ['type' => 'play', 'seat' => $event['seat'], 'name' => $room['players'][$event['seat']]['name'], 'tile' => $event['tile'], 'side' => $event['side']];
+                $publicEvent = ['id' => $eventIndex, 'type' => 'play', 'seat' => $event['seat'], 'name' => $room['players'][$event['seat']]['name'], 'tile' => $event['tile'], 'side' => $event['side']];
                 if (($room['players'][$event['seat']]['type'] ?? '') === 'bot' && is_string($event['strategy'] ?? null)) {
                     $publicEvent['strategy'] = $event['strategy'];
                 }
                 return $publicEvent;
             }
-            if (($event['type'] ?? '') === 'pass') return ['type' => 'pass', 'seat' => $event['seat'], 'name' => $room['players'][$event['seat']]['name']];
-            return ['type' => 'round_end', 'result' => $event['result']];
-        }, array_slice($round['events'], -10));
+            if (($event['type'] ?? '') === 'pass') return ['id' => $eventIndex, 'type' => 'pass', 'seat' => $event['seat'], 'name' => $room['players'][$event['seat']]['name']];
+            return ['id' => $eventIndex, 'type' => 'round_end', 'result' => $event['result']];
+        }, array_slice($round['events'], -10, null, true), array_keys(array_slice($round['events'], -10, null, true)));
         $public['roundResult'] = $round['roundResult'];
         if (in_array($room['status'], ['intermission', 'finished'], true)) {
             $public['revealedDorme'] = array_values($round['dorme']);
