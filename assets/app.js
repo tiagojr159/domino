@@ -803,7 +803,7 @@
       ? `<small class="bot-thinking"><span class="bot-countdown" data-deadline="${Number(seat.turnDeadline)}">${seat.type === 'bot' ? 5 : 30}</span>s</small>`
       : currentTurn
         ? '<small class="bot-thinking">0s</small>'
-        : `<small>${teamLabel}</small>`;
+        : seat.isYou ? '' : `<small>${teamLabel}</small>`;
     return `<div class="table-seat ${position} ${seat.isYou ? 'you-seat' : ''} ${seat.type === 'bot' && !seat.isYou ? 'bot-seat' : ''} ${seat.isThinking ? 'thinking' : ''} ${currentTurn ? 'current-turn' : ''} ${isRevealed ? 'revealed-seat' : ''}" data-seat="${seat.seat}" data-team="${seat.team}"><div class="seat-badge ${currentTurn?'current':''}"><span class="seat-label"><strong>${esc(seat.name)}${seat.isYou?' (você)':''}</strong>${turnDetail}</span></div>${revealedTiles}</div>`;
   }
   function updateBotCountdowns() {
@@ -861,7 +861,7 @@
     const edgeInset = mobile ? 16 : 30;
     const viewportWidth = Math.max(pieces.clientWidth, 64);
     // Fit a normal tile and a turn on either side of the opening tile.
-    const cell = mobile ? Math.max(16, Math.min(34, Math.floor((viewportWidth / 2 - edgeInset - gap * 2) / 4))) : 32;
+    const cell = mobile ? Math.max(16, Math.min(34, Math.floor((viewportWidth / 2 - edgeInset - gap * 2) / 4))) : 44;
     const viewportHeight = Math.max(pieces.clientHeight, cell * 2);
     const layoutChanged = lastBoardLayoutWidth > 0
       && (viewportWidth !== lastBoardLayoutWidth || viewportHeight !== lastBoardLayoutHeight || cell !== lastBoardLayoutCell);
