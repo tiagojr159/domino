@@ -3,17 +3,22 @@ declare(strict_types=1);
 
 final class DominoGame
 {
-    public static function newRound(array $players, int $roundNumber, ?int $nextOpeningSeat = null): array
+    public static function newRound(array $players, int $roundNumber, ?int $nextOpeningSeat = null, bool $doubleTwelve = false): array
     {
         $tiles = [];
-        for ($a = 0; $a <= 6; $a++) {
-            for ($b = $a; $b <= 6; $b++) {
+        $maxPip = $doubleTwelve ? 12 : 6;
+        for ($a = 0; $a <= $maxPip; $a++) {
+            for ($b = $a; $b <= $maxPip; $b++) {
                 $tiles[] = ['key' => $a . '-' . $b, 'a' => $a, 'b' => $b];
             }
         }
         for ($i = count($tiles) - 1; $i > 0; $i--) {
             $j = random_int(0, $i);
             [$tiles[$i], $tiles[$j]] = [$tiles[$j], $tiles[$i]];
+        }
+        if ($doubleTwelve) {
+            $openingIndex = array_search('12-12', array_column($tiles, 'key'), true);
+            if ($openingIndex !== false) [$tiles[0], $tiles[$openingIndex]] = [$tiles[$openingIndex], $tiles[0]];
         }
         $hands = [[], [], [], []];
         for ($i = 0; $i < 24; $i++) {
@@ -50,9 +55,14 @@ final class DominoGame
             $openingSeat = $nextOpeningSeat;
             $openingTile = null;
         }
+        if ($doubleTwelve) {
+            $openingSeat = 0;
+            $openingTile = '12-12';
+        }
 
         return [
             'number' => $roundNumber,
+            'doubleTwelve' => $doubleTwelve,
             'hands' => $hands,
             'dorme' => array_slice($tiles, 24),
             'board' => [],

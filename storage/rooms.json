@@ -5507,7 +5507,7 @@
     "ab4c682f6578a8bb230a": {
         "id": "ab4c682f6578a8bb230a",
         "mode": "solo",
-        "status": "playing",
+        "status": "finished",
         "ownerId": "eacc4848539a864ec7d4d0f5cf926557",
         "humanMembers": [
             {
@@ -5518,7 +5518,7 @@
         "targetHumans": 1,
         "targetScore": 6,
         "score": [
-            2,
+            6,
             3
         ],
         "players": [
@@ -5544,50 +5544,18 @@
             }
         ],
         "round": {
-            "number": 6,
+            "number": 9,
             "hands": [
                 [
                     {
-                        "key": "3-6",
-                        "a": 3,
-                        "b": 6
-                    },
-                    {
-                        "key": "3-3",
-                        "a": 3,
-                        "b": 3
-                    },
-                    {
-                        "key": "1-6",
-                        "a": 1,
-                        "b": 6
-                    },
-                    {
-                        "key": "2-3",
+                        "key": "2-4",
                         "a": 2,
-                        "b": 3
-                    }
-                ],
-                [
+                        "b": 4
+                    },
                     {
-                        "key": "0-1",
+                        "key": "0-4",
                         "a": 0,
-                        "b": 1
-                    },
-                    {
-                        "key": "1-3",
-                        "a": 1,
-                        "b": 3
-                    },
-                    {
-                        "key": "1-5",
-                        "a": 1,
-                        "b": 5
-                    },
-                    {
-                        "key": "5-5",
-                        "a": 5,
-                        "b": 5
+                        "b": 4
                     }
                 ],
                 [
@@ -5595,84 +5563,52 @@
                         "key": "2-2",
                         "a": 2,
                         "b": 2
-                    },
-                    {
-                        "key": "0-4",
-                        "a": 0,
-                        "b": 4
-                    },
-                    {
-                        "key": "3-4",
-                        "a": 3,
-                        "b": 4
                     }
                 ],
+                [],
                 [
-                    {
-                        "key": "1-2",
-                        "a": 1,
-                        "b": 2
-                    },
                     {
                         "key": "0-2",
                         "a": 0,
                         "b": 2
-                    },
-                    {
-                        "key": "3-5",
-                        "a": 3,
-                        "b": 5
                     }
                 ]
             ],
             "dorme": [
                 {
-                    "key": "0-3",
-                    "a": 0,
-                    "b": 3
+                    "key": "5-6",
+                    "a": 5,
+                    "b": 6
                 },
                 {
-                    "key": "0-0",
-                    "a": 0,
-                    "b": 0
+                    "key": "3-6",
+                    "a": 3,
+                    "b": 6
                 },
                 {
-                    "key": "1-1",
-                    "a": 1,
+                    "key": "0-1",
+                    "a": 0,
                     "b": 1
                 },
                 {
-                    "key": "6-6",
-                    "a": 6,
-                    "b": 6
+                    "key": "1-5",
+                    "a": 1,
+                    "b": 5
                 }
             ],
             "board": [
                 {
                     "tile": {
-                        "key": "2-6",
-                        "a": 2,
-                        "b": 6
+                        "key": "0-5",
+                        "a": 0,
+                        "b": 5
                     },
                     "oriented": [
-                        2,
-                        6
-                    ],
-                    "side": "left",
-                    "seat": 2
-                },
-                {
-                    "tile": {
-                        "key": "5-6",
-                        "a": 5,
-                        "b": 6
-                    },
-                    "oriented": [
-                        6,
+                        0,
                         5
                     ],
                     "side": "left",
-                    "seat": 0
+                    "seat": 2
                 },
                 {
                     "tile": {
@@ -5685,17 +5621,56 @@
                         2
                     ],
                     "side": "left",
+                    "seat": 2
+                },
+                {
+                    "tile": {
+                        "key": "2-3",
+                        "a": 2,
+                        "b": 3
+                    },
+                    "oriented": [
+                        2,
+                        3
+                    ],
+                    "side": "left",
+                    "seat": 1
+                },
+                {
+                    "tile": {
+                        "key": "1-3",
+                        "a": 1,
+                        "b": 3
+                    },
+                    "oriented": [
+                        3,
+                        1
+                    ],
+                    "side": "left",
                     "seat": 3
                 },
                 {
                     "tile": {
-                        "key": "2-4",
-                        "a": 2,
-                        "b": 4
+                        "key": "1-1",
+                        "a": 1,
+                        "b": 1
                     },
                     "oriented": [
-                        2,
-                        4
+                        1,
+                        1
+                    ],
+                    "side": "left",
+                    "seat": 1
+                },
+                {
+                    "tile": {
+                        "key": "1-6",
+                        "a": 1,
+                        "b": 6
+                    },
+                    "oriented": [
+                        1,
+                        6
                     ],
                     "side": "left",
                     "seat": 0
@@ -5707,11 +5682,76 @@
                         "b": 6
                     },
                     "oriented": [
+                        6,
+                        4
+                    ],
+                    "side": "left",
+                    "seat": 3
+                },
+                {
+                    "tile": {
+                        "key": "4-4",
+                        "a": 4,
+                        "b": 4
+                    },
+                    "oriented": [
                         4,
+                        4
+                    ],
+                    "side": "left",
+                    "seat": 0
+                },
+                {
+                    "tile": {
+                        "key": "1-4",
+                        "a": 1,
+                        "b": 4
+                    },
+                    "oriented": [
+                        4,
+                        1
+                    ],
+                    "side": "left",
+                    "seat": 3
+                },
+                {
+                    "tile": {
+                        "key": "1-2",
+                        "a": 1,
+                        "b": 2
+                    },
+                    "oriented": [
+                        1,
+                        2
+                    ],
+                    "side": "left",
+                    "seat": 3
+                },
+                {
+                    "tile": {
+                        "key": "2-6",
+                        "a": 2,
+                        "b": 6
+                    },
+                    "oriented": [
+                        2,
+                        6
+                    ],
+                    "side": "left",
+                    "seat": 2
+                },
+                {
+                    "tile": {
+                        "key": "6-6",
+                        "a": 6,
+                        "b": 6
+                    },
+                    "oriented": [
+                        6,
                         6
                     ],
                     "side": "right",
-                    "seat": 2
+                    "seat": 0
                 },
                 {
                     "tile": {
@@ -5724,20 +5764,59 @@
                         0
                     ],
                     "side": "right",
-                    "seat": 3
+                    "seat": 1
                 },
                 {
                     "tile": {
-                        "key": "0-5",
+                        "key": "0-0",
                         "a": 0,
-                        "b": 5
+                        "b": 0
                     },
                     "oriented": [
                         0,
-                        5
+                        0
+                    ],
+                    "side": "right",
+                    "seat": 0
+                },
+                {
+                    "tile": {
+                        "key": "0-3",
+                        "a": 0,
+                        "b": 3
+                    },
+                    "oriented": [
+                        0,
+                        3
                     ],
                     "side": "right",
                     "seat": 1
+                },
+                {
+                    "tile": {
+                        "key": "3-5",
+                        "a": 3,
+                        "b": 5
+                    },
+                    "oriented": [
+                        3,
+                        5
+                    ],
+                    "side": "right",
+                    "seat": 2
+                },
+                {
+                    "tile": {
+                        "key": "5-5",
+                        "a": 5,
+                        "b": 5
+                    },
+                    "oriented": [
+                        5,
+                        5
+                    ],
+                    "side": "right",
+                    "seat": 2
                 },
                 {
                     "tile": {
@@ -5754,15 +5833,512 @@
                 },
                 {
                     "tile": {
-                        "key": "4-4",
-                        "a": 4,
+                        "key": "3-4",
+                        "a": 3,
                         "b": 4
                     },
                     "oriented": [
                         4,
-                        4
+                        3
                     ],
                     "side": "right",
+                    "seat": 3
+                },
+                {
+                    "tile": {
+                        "key": "3-3",
+                        "a": 3,
+                        "b": 3
+                    },
+                    "oriented": [
+                        3,
+                        3
+                    ],
+                    "side": "right",
+                    "seat": 1
+                }
+            ],
+            "leftEnd": 0,
+            "rightEnd": 3,
+            "currentSeat": 2,
+            "openingSeat": 0,
+            "openingTileKey": "6-6",
+            "openingAnyTile": false,
+            "anchorTileKey": "6-6",
+            "passStreak": 0,
+            "passHistory": [
+                {
+                    "seat": 1,
+                    "left": 4,
+                    "right": 5
+                },
+                {
+                    "seat": 0,
+                    "left": 1,
+                    "right": 3
+                },
+                {
+                    "seat": 2,
+                    "left": 1,
+                    "right": 3
+                },
+                {
+                    "seat": 0,
+                    "left": 3,
+                    "right": 3
+                },
+                {
+                    "seat": 3,
+                    "left": 5,
+                    "right": 3
+                },
+                {
+                    "seat": 0,
+                    "left": 5,
+                    "right": 3
+                },
+                {
+                    "seat": 1,
+                    "left": 5,
+                    "right": 3
+                }
+            ],
+            "events": [
+                {
+                    "type": "play",
+                    "seat": 0,
+                    "tile": {
+                        "key": "6-6",
+                        "a": 6,
+                        "b": 6
+                    },
+                    "side": "right",
+                    "at": 1797440756,
+                    "strategy": "Reduzi 12 pontos e mantive o 6 aberto para 1 pedra."
+                },
+                {
+                    "type": "play",
+                    "seat": 1,
+                    "tile": {
+                        "key": "0-6",
+                        "a": 0,
+                        "b": 6
+                    },
+                    "side": "right",
+                    "at": 1797440761,
+                    "strategy": "Reduzi 6 pontos e mantive o 0 aberto para 1 pedra."
+                },
+                {
+                    "type": "play",
+                    "seat": 2,
+                    "tile": {
+                        "key": "2-6",
+                        "a": 2,
+                        "b": 6
+                    },
+                    "side": "left",
+                    "at": 1797440766,
+                    "strategy": "Reduzi 8 pontos e mantive o 2 aberto para 1 pedra."
+                },
+                {
+                    "type": "play",
+                    "seat": 3,
+                    "tile": {
+                        "key": "1-2",
+                        "a": 1,
+                        "b": 2
+                    },
+                    "side": "left",
+                    "at": 1797440771,
+                    "strategy": "Reduzi 3 pontos e mantive o 1 aberto para 2 pedras."
+                },
+                {
+                    "type": "play",
+                    "seat": 0,
+                    "tile": {
+                        "key": "0-0",
+                        "a": 0,
+                        "b": 0
+                    },
+                    "side": "right",
+                    "at": 1797440778
+                },
+                {
+                    "type": "play",
+                    "seat": 1,
+                    "tile": {
+                        "key": "0-3",
+                        "a": 0,
+                        "b": 3
+                    },
+                    "side": "right",
+                    "at": 1797440783,
+                    "strategy": "Reduzi 3 pontos e mantive o 3 aberto para 2 pedras."
+                },
+                {
+                    "type": "play",
+                    "seat": 2,
+                    "tile": {
+                        "key": "3-5",
+                        "a": 3,
+                        "b": 5
+                    },
+                    "side": "right",
+                    "at": 1797440788,
+                    "strategy": "Reduzi 8 pontos e mantive o 5 aberto para 4 pedras."
+                },
+                {
+                    "type": "play",
+                    "seat": 3,
+                    "tile": {
+                        "key": "1-4",
+                        "a": 1,
+                        "b": 4
+                    },
+                    "side": "left",
+                    "at": 1797440794,
+                    "strategy": "Reduzi 5 pontos e mantive o 4 aberto para 2 pedras."
+                },
+                {
+                    "type": "play",
+                    "seat": 0,
+                    "tile": {
+                        "key": "4-4",
+                        "a": 4,
+                        "b": 4
+                    },
+                    "side": "left",
+                    "at": 1797440825,
+                    "strategy": "Reduzi 8 pontos e mantive o 4 aberto para 2 pedras."
+                },
+                {
+                    "type": "pass",
+                    "seat": 1,
+                    "at": 1797440830
+                },
+                {
+                    "type": "play",
+                    "seat": 2,
+                    "tile": {
+                        "key": "5-5",
+                        "a": 5,
+                        "b": 5
+                    },
+                    "side": "right",
+                    "at": 1797440835,
+                    "strategy": "Reduzi 10 pontos e mantive o 5 aberto para 3 pedras."
+                },
+                {
+                    "type": "play",
+                    "seat": 3,
+                    "tile": {
+                        "key": "4-6",
+                        "a": 4,
+                        "b": 6
+                    },
+                    "side": "left",
+                    "at": 1797440840,
+                    "strategy": "Reduzi 10 pontos para aliviar minha mão."
+                },
+                {
+                    "type": "play",
+                    "seat": 0,
+                    "tile": {
+                        "key": "1-6",
+                        "a": 1,
+                        "b": 6
+                    },
+                    "side": "left",
+                    "at": 1797440843
+                },
+                {
+                    "type": "play",
+                    "seat": 1,
+                    "tile": {
+                        "key": "1-1",
+                        "a": 1,
+                        "b": 1
+                    },
+                    "side": "left",
+                    "at": 1797440849,
+                    "strategy": "Reduzi 2 pontos para aliviar minha mão."
+                },
+                {
+                    "type": "play",
+                    "seat": 2,
+                    "tile": {
+                        "key": "4-5",
+                        "a": 4,
+                        "b": 5
+                    },
+                    "side": "right",
+                    "at": 1797440854,
+                    "strategy": "Reduzi 9 pontos para aliviar minha mão."
+                },
+                {
+                    "type": "play",
+                    "seat": 3,
+                    "tile": {
+                        "key": "3-4",
+                        "a": 3,
+                        "b": 4
+                    },
+                    "side": "right",
+                    "at": 1797440860,
+                    "strategy": "Reduzi 7 pontos e mantive o 3 aberto para 1 pedra."
+                },
+                {
+                    "type": "pass",
+                    "seat": 0,
+                    "at": 1797440885
+                },
+                {
+                    "type": "play",
+                    "seat": 1,
+                    "tile": {
+                        "key": "3-3",
+                        "a": 3,
+                        "b": 3
+                    },
+                    "side": "right",
+                    "at": 1797440891,
+                    "strategy": "Reduzi 6 pontos e mantive o 3 aberto para 1 pedra."
+                },
+                {
+                    "type": "pass",
+                    "seat": 2,
+                    "at": 1797440896
+                },
+                {
+                    "type": "play",
+                    "seat": 3,
+                    "tile": {
+                        "key": "1-3",
+                        "a": 1,
+                        "b": 3
+                    },
+                    "side": "left",
+                    "at": 1797440901,
+                    "strategy": "Reduzi 4 pontos para aliviar minha mão."
+                },
+                {
+                    "type": "pass",
+                    "seat": 0,
+                    "at": 1797440907
+                },
+                {
+                    "type": "play",
+                    "seat": 1,
+                    "tile": {
+                        "key": "2-3",
+                        "a": 2,
+                        "b": 3
+                    },
+                    "side": "left",
+                    "at": 1797440913,
+                    "strategy": "Reduzi 5 pontos e mantive o 2 aberto para 1 pedra."
+                },
+                {
+                    "type": "play",
+                    "seat": 2,
+                    "tile": {
+                        "key": "2-5",
+                        "a": 2,
+                        "b": 5
+                    },
+                    "side": "left",
+                    "at": 1797440918,
+                    "strategy": "Reduzi 7 pontos e mantive o 5 aberto para 1 pedra."
+                },
+                {
+                    "type": "pass",
+                    "seat": 3,
+                    "at": 1797440923
+                },
+                {
+                    "type": "pass",
+                    "seat": 0,
+                    "at": 1797440926
+                },
+                {
+                    "type": "pass",
+                    "seat": 1,
+                    "at": 1797440932
+                },
+                {
+                    "type": "play",
+                    "seat": 2,
+                    "tile": {
+                        "key": "0-5",
+                        "a": 0,
+                        "b": 5
+                    },
+                    "side": "left",
+                    "at": 1797440938,
+                    "strategy": "Reduzi 5 pontos para aliviar minha mão."
+                },
+                {
+                    "type": "round_end",
+                    "result": {
+                        "winnerTeam": 0,
+                        "points": 1,
+                        "kind": "simples",
+                        "winnerSeat": 2,
+                        "winningTileKey": "0-5",
+                        "reason": "batida",
+                        "pipTotals": null
+                    },
+                    "at": 1797440938
+                }
+            ],
+            "status": "finished",
+            "roundResult": {
+                "winnerTeam": 0,
+                "points": 1,
+                "kind": "simples",
+                "winnerSeat": 2,
+                "winningTileKey": "0-5",
+                "reason": "batida",
+                "pipTotals": null
+            }
+        },
+        "createdAt": 1797437117,
+        "nextRoundAt": null,
+        "winnerTeam": 0,
+        "finishedAt": 1797440938,
+        "roundEndedAt": 1797440938.088121,
+        "closedFor": [
+            "eacc4848539a864ec7d4d0f5cf926557"
+        ]
+    },
+    "f47ed34a57121ae39de1": {
+        "id": "f47ed34a57121ae39de1",
+        "mode": "solo",
+        "status": "finished",
+        "ownerId": "eacc4848539a864ec7d4d0f5cf926557",
+        "humanMembers": [
+            {
+                "id": "eacc4848539a864ec7d4d0f5cf926557",
+                "name": "kyo"
+            }
+        ],
+        "targetHumans": 1,
+        "targetScore": 6,
+        "score": [
+            2,
+            6
+        ],
+        "players": [
+            {
+                "id": "eacc4848539a864ec7d4d0f5cf926557",
+                "name": "kyo",
+                "type": "human"
+            },
+            {
+                "id": "bot-1",
+                "name": "Bot 2",
+                "type": "bot"
+            },
+            {
+                "id": "bot-2",
+                "name": "Bot 3",
+                "type": "bot"
+            },
+            {
+                "id": "bot-3",
+                "name": "Bot 4",
+                "type": "bot"
+            }
+        ],
+        "round": {
+            "number": 8,
+            "hands": [
+                [
+                    {
+                        "key": "3-5",
+                        "a": 3,
+                        "b": 5
+                    },
+                    {
+                        "key": "0-1",
+                        "a": 0,
+                        "b": 1
+                    }
+                ],
+                [
+                    {
+                        "key": "0-5",
+                        "a": 0,
+                        "b": 5
+                    }
+                ],
+                [
+                    {
+                        "key": "5-5",
+                        "a": 5,
+                        "b": 5
+                    },
+                    {
+                        "key": "1-1",
+                        "a": 1,
+                        "b": 1
+                    }
+                ],
+                [
+                    {
+                        "key": "0-0",
+                        "a": 0,
+                        "b": 0
+                    }
+                ]
+            ],
+            "dorme": [
+                {
+                    "key": "1-5",
+                    "a": 1,
+                    "b": 5
+                },
+                {
+                    "key": "3-3",
+                    "a": 3,
+                    "b": 3
+                },
+                {
+                    "key": "3-6",
+                    "a": 3,
+                    "b": 6
+                },
+                {
+                    "key": "2-5",
+                    "a": 2,
+                    "b": 5
+                }
+            ],
+            "board": [
+                {
+                    "tile": {
+                        "key": "0-2",
+                        "a": 0,
+                        "b": 2
+                    },
+                    "oriented": [
+                        2,
+                        0
+                    ],
+                    "side": "left",
+                    "seat": 3
+                },
+                {
+                    "tile": {
+                        "key": "0-4",
+                        "a": 0,
+                        "b": 4
+                    },
+                    "oriented": [
+                        0,
+                        4
+                    ],
+                    "side": "left",
                     "seat": 1
                 },
                 {
@@ -5775,20 +6351,269 @@
                         4,
                         1
                     ],
+                    "side": "left",
+                    "seat": 1
+                },
+                {
+                    "tile": {
+                        "key": "1-2",
+                        "a": 1,
+                        "b": 2
+                    },
+                    "oriented": [
+                        1,
+                        2
+                    ],
+                    "side": "left",
+                    "seat": 0
+                },
+                {
+                    "tile": {
+                        "key": "2-3",
+                        "a": 2,
+                        "b": 3
+                    },
+                    "oriented": [
+                        2,
+                        3
+                    ],
+                    "side": "left",
+                    "seat": 0
+                },
+                {
+                    "tile": {
+                        "key": "3-4",
+                        "a": 3,
+                        "b": 4
+                    },
+                    "oriented": [
+                        3,
+                        4
+                    ],
+                    "side": "left",
+                    "seat": 3
+                },
+                {
+                    "tile": {
+                        "key": "4-5",
+                        "a": 4,
+                        "b": 5
+                    },
+                    "oriented": [
+                        4,
+                        5
+                    ],
+                    "side": "left",
+                    "seat": 0
+                },
+                {
+                    "tile": {
+                        "key": "5-6",
+                        "a": 5,
+                        "b": 6
+                    },
+                    "oriented": [
+                        5,
+                        6
+                    ],
+                    "side": "left",
+                    "seat": 3
+                },
+                {
+                    "tile": {
+                        "key": "4-6",
+                        "a": 4,
+                        "b": 6
+                    },
+                    "oriented": [
+                        6,
+                        4
+                    ],
+                    "side": "left",
+                    "seat": 2
+                },
+                {
+                    "tile": {
+                        "key": "4-4",
+                        "a": 4,
+                        "b": 4
+                    },
+                    "oriented": [
+                        4,
+                        4
+                    ],
+                    "side": "right",
+                    "seat": 0
+                },
+                {
+                    "tile": {
+                        "key": "2-4",
+                        "a": 2,
+                        "b": 4
+                    },
+                    "oriented": [
+                        4,
+                        2
+                    ],
+                    "side": "right",
+                    "seat": 1
+                },
+                {
+                    "tile": {
+                        "key": "2-2",
+                        "a": 2,
+                        "b": 2
+                    },
+                    "oriented": [
+                        2,
+                        2
+                    ],
+                    "side": "right",
+                    "seat": 1
+                },
+                {
+                    "tile": {
+                        "key": "2-6",
+                        "a": 2,
+                        "b": 6
+                    },
+                    "oriented": [
+                        2,
+                        6
+                    ],
+                    "side": "right",
+                    "seat": 2
+                },
+                {
+                    "tile": {
+                        "key": "1-6",
+                        "a": 1,
+                        "b": 6
+                    },
+                    "oriented": [
+                        6,
+                        1
+                    ],
+                    "side": "right",
+                    "seat": 1
+                },
+                {
+                    "tile": {
+                        "key": "1-3",
+                        "a": 1,
+                        "b": 3
+                    },
+                    "oriented": [
+                        1,
+                        3
+                    ],
+                    "side": "right",
+                    "seat": 2
+                },
+                {
+                    "tile": {
+                        "key": "0-3",
+                        "a": 0,
+                        "b": 3
+                    },
+                    "oriented": [
+                        3,
+                        0
+                    ],
                     "side": "right",
                     "seat": 3
+                },
+                {
+                    "tile": {
+                        "key": "0-6",
+                        "a": 0,
+                        "b": 6
+                    },
+                    "oriented": [
+                        0,
+                        6
+                    ],
+                    "side": "right",
+                    "seat": 3
+                },
+                {
+                    "tile": {
+                        "key": "6-6",
+                        "a": 6,
+                        "b": 6
+                    },
+                    "oriented": [
+                        6,
+                        6
+                    ],
+                    "side": "right",
+                    "seat": 2
                 }
             ],
             "leftEnd": 2,
-            "rightEnd": 1,
+            "rightEnd": 6,
             "currentSeat": 0,
-            "openingSeat": 2,
+            "openingSeat": 0,
             "openingTileKey": null,
             "openingAnyTile": true,
-            "anchorTileKey": "4-6",
-            "passStreak": 0,
-            "passHistory": [],
+            "anchorTileKey": "4-4",
+            "passStreak": 4,
+            "passHistory": [
+                {
+                    "seat": 2,
+                    "left": 4,
+                    "right": 0
+                },
+                {
+                    "seat": 0,
+                    "left": 4,
+                    "right": 6
+                },
+                {
+                    "seat": 0,
+                    "left": 2,
+                    "right": 6
+                },
+                {
+                    "seat": 1,
+                    "left": 2,
+                    "right": 6
+                },
+                {
+                    "seat": 2,
+                    "left": 2,
+                    "right": 6
+                },
+                {
+                    "seat": 3,
+                    "left": 2,
+                    "right": 6
+                }
+            ],
             "events": [
+                {
+                    "type": "play",
+                    "seat": 0,
+                    "tile": {
+                        "key": "4-4",
+                        "a": 4,
+                        "b": 4
+                    },
+                    "side": "right",
+                    "at": 1797442659
+                },
+                {
+                    "type": "play",
+                    "seat": 1,
+                    "tile": {
+                        "key": "2-4",
+                        "a": 2,
+                        "b": 4
+                    },
+                    "side": "right",
+                    "at": 1797442664,
+                    "strategy": "Reduzi 6 pontos e mantive o 2 aberto para 1 pedra."
+                },
                 {
                     "type": "play",
                     "seat": 2,
@@ -5797,9 +6622,143 @@
                         "a": 4,
                         "b": 6
                     },
+                    "side": "left",
+                    "at": 1797442669,
+                    "strategy": "Reduzi 10 pontos e mantive o 6 aberto para 2 pedras."
+                },
+                {
+                    "type": "play",
+                    "seat": 3,
+                    "tile": {
+                        "key": "5-6",
+                        "a": 5,
+                        "b": 6
+                    },
+                    "side": "left",
+                    "at": 1797442675,
+                    "strategy": "Reduzi 11 pontos para aliviar minha mão."
+                },
+                {
+                    "type": "play",
+                    "seat": 0,
+                    "tile": {
+                        "key": "4-5",
+                        "a": 4,
+                        "b": 5
+                    },
+                    "side": "left",
+                    "at": 1797442687
+                },
+                {
+                    "type": "play",
+                    "seat": 1,
+                    "tile": {
+                        "key": "2-2",
+                        "a": 2,
+                        "b": 2
+                    },
                     "side": "right",
-                    "at": 1797438493,
-                    "strategy": "Reduzi 10 pontos e mantive o 6 aberto para 1 pedra."
+                    "at": 1797442693,
+                    "strategy": "Reduzi 4 pontos para aliviar minha mão."
+                },
+                {
+                    "type": "play",
+                    "seat": 2,
+                    "tile": {
+                        "key": "2-6",
+                        "a": 2,
+                        "b": 6
+                    },
+                    "side": "right",
+                    "at": 1797442698,
+                    "strategy": "Reduzi 8 pontos e mantive o 6 aberto para 1 pedra."
+                },
+                {
+                    "type": "play",
+                    "seat": 3,
+                    "tile": {
+                        "key": "3-4",
+                        "a": 3,
+                        "b": 4
+                    },
+                    "side": "left",
+                    "at": 1797442703,
+                    "strategy": "Reduzi 7 pontos e mantive o 3 aberto para 1 pedra."
+                },
+                {
+                    "type": "play",
+                    "seat": 0,
+                    "tile": {
+                        "key": "2-3",
+                        "a": 2,
+                        "b": 3
+                    },
+                    "side": "left",
+                    "at": 1797442712
+                },
+                {
+                    "type": "play",
+                    "seat": 1,
+                    "tile": {
+                        "key": "1-6",
+                        "a": 1,
+                        "b": 6
+                    },
+                    "side": "right",
+                    "at": 1797442717,
+                    "strategy": "Reduzi 7 pontos e mantive o 1 aberto para 1 pedra."
+                },
+                {
+                    "type": "play",
+                    "seat": 2,
+                    "tile": {
+                        "key": "1-3",
+                        "a": 1,
+                        "b": 3
+                    },
+                    "side": "right",
+                    "at": 1797442723,
+                    "strategy": "Reduzi 4 pontos para aliviar minha mão."
+                },
+                {
+                    "type": "play",
+                    "seat": 3,
+                    "tile": {
+                        "key": "0-3",
+                        "a": 0,
+                        "b": 3
+                    },
+                    "side": "right",
+                    "at": 1797442728,
+                    "strategy": "Reduzi 3 pontos e mantive o 0 aberto para 3 pedras."
+                },
+                {
+                    "type": "play",
+                    "seat": 0,
+                    "tile": {
+                        "key": "1-2",
+                        "a": 1,
+                        "b": 2
+                    },
+                    "side": "left",
+                    "at": 1797442736
+                },
+                {
+                    "type": "play",
+                    "seat": 1,
+                    "tile": {
+                        "key": "1-4",
+                        "a": 1,
+                        "b": 4
+                    },
+                    "side": "left",
+                    "at": 1797442741,
+                    "strategy": "Reduzi 5 pontos e mantive o 4 aberto para 1 pedra."
+                },
+                {
+                    "type": "pass",
+                    "seat": 2,
+                    "at": 1797442746
                 },
                 {
                     "type": "play",
@@ -5810,113 +6769,797 @@
                         "b": 6
                     },
                     "side": "right",
-                    "at": 1797438498,
-                    "strategy": "Reduzi 6 pontos e mantive o 0 aberto para 1 pedra."
+                    "at": 1797442751,
+                    "strategy": "Reduzi 6 pontos para aliviar minha mão."
+                },
+                {
+                    "type": "pass",
+                    "seat": 0,
+                    "at": 1797442766
                 },
                 {
                     "type": "play",
+                    "seat": 1,
+                    "tile": {
+                        "key": "0-4",
+                        "a": 0,
+                        "b": 4
+                    },
+                    "side": "left",
+                    "at": 1797442772,
+                    "strategy": "Reduzi 4 pontos e mantive o 0 aberto para 1 pedra."
+                },
+                {
+                    "type": "play",
+                    "seat": 2,
+                    "tile": {
+                        "key": "6-6",
+                        "a": 6,
+                        "b": 6
+                    },
+                    "side": "right",
+                    "at": 1797442777,
+                    "strategy": "Reduzi 12 pontos para aliviar minha mão."
+                },
+                {
+                    "type": "play",
+                    "seat": 3,
+                    "tile": {
+                        "key": "0-2",
+                        "a": 0,
+                        "b": 2
+                    },
+                    "side": "left",
+                    "at": 1797442782,
+                    "strategy": "Reduzi 2 pontos para aliviar minha mão."
+                },
+                {
+                    "type": "pass",
                     "seat": 0,
+                    "at": 1797442791
+                },
+                {
+                    "type": "pass",
+                    "seat": 1,
+                    "at": 1797442796
+                },
+                {
+                    "type": "pass",
+                    "seat": 2,
+                    "at": 1797442801
+                },
+                {
+                    "type": "pass",
+                    "seat": 3,
+                    "at": 1797442806
+                },
+                {
+                    "type": "round_end",
+                    "result": {
+                        "winnerTeam": 1,
+                        "points": 1,
+                        "kind": "fechamento",
+                        "winnerSeat": null,
+                        "reason": "fechamento",
+                        "pipTotals": [
+                            21,
+                            5
+                        ]
+                    },
+                    "at": 1797442806
+                }
+            ],
+            "status": "finished",
+            "roundResult": {
+                "winnerTeam": 1,
+                "points": 1,
+                "kind": "fechamento",
+                "winnerSeat": null,
+                "reason": "fechamento",
+                "pipTotals": [
+                    21,
+                    5
+                ]
+            }
+        },
+        "createdAt": 1797441250,
+        "nextRoundAt": null,
+        "winnerTeam": 1,
+        "finishedAt": 1797442806,
+        "roundEndedAt": 1797442806.587659,
+        "closedFor": [
+            "eacc4848539a864ec7d4d0f5cf926557"
+        ]
+    },
+    "c9741baac1a69d01837d": {
+        "id": "c9741baac1a69d01837d",
+        "mode": "solo",
+        "status": "finished",
+        "ownerId": "eacc4848539a864ec7d4d0f5cf926557",
+        "humanMembers": [
+            {
+                "id": "eacc4848539a864ec7d4d0f5cf926557",
+                "name": "kyo"
+            }
+        ],
+        "targetHumans": 1,
+        "targetScore": 6,
+        "score": [
+            6,
+            2
+        ],
+        "players": [
+            {
+                "id": "eacc4848539a864ec7d4d0f5cf926557",
+                "name": "kyo",
+                "type": "human"
+            },
+            {
+                "id": "bot-1",
+                "name": "Bot 2",
+                "type": "bot"
+            },
+            {
+                "id": "bot-2",
+                "name": "Bot 3",
+                "type": "bot"
+            },
+            {
+                "id": "bot-3",
+                "name": "Bot 4",
+                "type": "bot"
+            }
+        ],
+        "round": {
+            "number": 6,
+            "doubleTwelve": false,
+            "hands": [
+                [],
+                [
+                    {
+                        "key": "1-2",
+                        "a": 1,
+                        "b": 2
+                    }
+                ],
+                [
+                    {
+                        "key": "3-3",
+                        "a": 3,
+                        "b": 3
+                    }
+                ],
+                [
+                    {
+                        "key": "2-3",
+                        "a": 2,
+                        "b": 3
+                    },
+                    {
+                        "key": "2-2",
+                        "a": 2,
+                        "b": 2
+                    }
+                ]
+            ],
+            "dorme": [
+                {
+                    "key": "0-0",
+                    "a": 0,
+                    "b": 0
+                },
+                {
+                    "key": "3-6",
+                    "a": 3,
+                    "b": 6
+                },
+                {
+                    "key": "4-4",
+                    "a": 4,
+                    "b": 4
+                },
+                {
+                    "key": "0-6",
+                    "a": 0,
+                    "b": 6
+                }
+            ],
+            "board": [
+                {
+                    "tile": {
+                        "key": "1-1",
+                        "a": 1,
+                        "b": 1
+                    },
+                    "oriented": [
+                        1,
+                        1
+                    ],
+                    "side": "left",
+                    "seat": 0
+                },
+                {
+                    "tile": {
+                        "key": "1-4",
+                        "a": 1,
+                        "b": 4
+                    },
+                    "oriented": [
+                        1,
+                        4
+                    ],
+                    "side": "left",
+                    "seat": 2
+                },
+                {
                     "tile": {
                         "key": "2-4",
                         "a": 2,
                         "b": 4
                     },
+                    "oriented": [
+                        4,
+                        2
+                    ],
                     "side": "left",
-                    "at": 1797438499
+                    "seat": 2
+                },
+                {
+                    "tile": {
+                        "key": "0-2",
+                        "a": 0,
+                        "b": 2
+                    },
+                    "oriented": [
+                        2,
+                        0
+                    ],
+                    "side": "left",
+                    "seat": 0
+                },
+                {
+                    "tile": {
+                        "key": "0-4",
+                        "a": 0,
+                        "b": 4
+                    },
+                    "oriented": [
+                        0,
+                        4
+                    ],
+                    "side": "left",
+                    "seat": 1
+                },
+                {
+                    "tile": {
+                        "key": "4-5",
+                        "a": 4,
+                        "b": 5
+                    },
+                    "oriented": [
+                        4,
+                        5
+                    ],
+                    "side": "left",
+                    "seat": 0
+                },
+                {
+                    "tile": {
+                        "key": "3-5",
+                        "a": 3,
+                        "b": 5
+                    },
+                    "oriented": [
+                        5,
+                        3
+                    ],
+                    "side": "left",
+                    "seat": 3
+                },
+                {
+                    "tile": {
+                        "key": "3-4",
+                        "a": 3,
+                        "b": 4
+                    },
+                    "oriented": [
+                        3,
+                        4
+                    ],
+                    "side": "left",
+                    "seat": 2
+                },
+                {
+                    "tile": {
+                        "key": "4-6",
+                        "a": 4,
+                        "b": 6
+                    },
+                    "oriented": [
+                        4,
+                        6
+                    ],
+                    "side": "left",
+                    "seat": 1
+                },
+                {
+                    "tile": {
+                        "key": "6-6",
+                        "a": 6,
+                        "b": 6
+                    },
+                    "oriented": [
+                        6,
+                        6
+                    ],
+                    "side": "right",
+                    "seat": 3
+                },
+                {
+                    "tile": {
+                        "key": "2-6",
+                        "a": 2,
+                        "b": 6
+                    },
+                    "oriented": [
+                        6,
+                        2
+                    ],
+                    "side": "right",
+                    "seat": 0
+                },
+                {
+                    "tile": {
+                        "key": "2-5",
+                        "a": 2,
+                        "b": 5
+                    },
+                    "oriented": [
+                        2,
+                        5
+                    ],
+                    "side": "right",
+                    "seat": 1
+                },
+                {
+                    "tile": {
+                        "key": "5-5",
+                        "a": 5,
+                        "b": 5
+                    },
+                    "oriented": [
+                        5,
+                        5
+                    ],
+                    "side": "right",
+                    "seat": 2
+                },
+                {
+                    "tile": {
+                        "key": "1-5",
+                        "a": 1,
+                        "b": 5
+                    },
+                    "oriented": [
+                        5,
+                        1
+                    ],
+                    "side": "right",
+                    "seat": 0
+                },
+                {
+                    "tile": {
+                        "key": "1-6",
+                        "a": 1,
+                        "b": 6
+                    },
+                    "oriented": [
+                        1,
+                        6
+                    ],
+                    "side": "right",
+                    "seat": 1
+                },
+                {
+                    "tile": {
+                        "key": "5-6",
+                        "a": 5,
+                        "b": 6
+                    },
+                    "oriented": [
+                        6,
+                        5
+                    ],
+                    "side": "right",
+                    "seat": 2
+                },
+                {
+                    "tile": {
+                        "key": "0-5",
+                        "a": 0,
+                        "b": 5
+                    },
+                    "oriented": [
+                        5,
+                        0
+                    ],
+                    "side": "right",
+                    "seat": 0
+                },
+                {
+                    "tile": {
+                        "key": "0-3",
+                        "a": 0,
+                        "b": 3
+                    },
+                    "oriented": [
+                        0,
+                        3
+                    ],
+                    "side": "right",
+                    "seat": 3
+                },
+                {
+                    "tile": {
+                        "key": "1-3",
+                        "a": 1,
+                        "b": 3
+                    },
+                    "oriented": [
+                        3,
+                        1
+                    ],
+                    "side": "right",
+                    "seat": 1
+                },
+                {
+                    "tile": {
+                        "key": "0-1",
+                        "a": 0,
+                        "b": 1
+                    },
+                    "oriented": [
+                        1,
+                        0
+                    ],
+                    "side": "right",
+                    "seat": 3
+                }
+            ],
+            "leftEnd": 1,
+            "rightEnd": 0,
+            "currentSeat": 0,
+            "openingSeat": 3,
+            "openingTileKey": null,
+            "openingAnyTile": true,
+            "anchorTileKey": "6-6",
+            "passStreak": 0,
+            "passHistory": [
+                {
+                    "seat": 3,
+                    "left": 4,
+                    "right": 5
+                },
+                {
+                    "seat": 3,
+                    "left": 4,
+                    "right": 5
+                },
+                {
+                    "seat": 2,
+                    "left": 0,
+                    "right": 0
+                },
+                {
+                    "seat": 0,
+                    "left": 4,
+                    "right": 0
+                },
+                {
+                    "seat": 1,
+                    "left": 4,
+                    "right": 0
+                },
+                {
+                    "seat": 3,
+                    "left": 1,
+                    "right": 0
+                }
+            ],
+            "events": [
+                {
+                    "type": "play",
+                    "seat": 3,
+                    "tile": {
+                        "key": "6-6",
+                        "a": 6,
+                        "b": 6
+                    },
+                    "side": "right",
+                    "at": 1797444213,
+                    "strategy": "Reduzi 12 pontos para aliviar minha mão."
+                },
+                {
+                    "type": "play",
+                    "seat": 0,
+                    "tile": {
+                        "key": "2-6",
+                        "a": 2,
+                        "b": 6
+                    },
+                    "side": "right",
+                    "at": 1797444219
                 },
                 {
                     "type": "play",
                     "seat": 1,
+                    "tile": {
+                        "key": "4-6",
+                        "a": 4,
+                        "b": 6
+                    },
+                    "side": "left",
+                    "at": 1797444225,
+                    "strategy": "Reduzi 10 pontos e mantive o 4 aberto para 1 pedra."
+                },
+                {
+                    "type": "play",
+                    "seat": 2,
+                    "tile": {
+                        "key": "3-4",
+                        "a": 3,
+                        "b": 4
+                    },
+                    "side": "left",
+                    "at": 1797444230,
+                    "strategy": "Reduzi 7 pontos e mantive o 3 aberto para 1 pedra."
+                },
+                {
+                    "type": "play",
+                    "seat": 3,
+                    "tile": {
+                        "key": "3-5",
+                        "a": 3,
+                        "b": 5
+                    },
+                    "side": "left",
+                    "at": 1797444235,
+                    "strategy": "Reduzi 8 pontos para aliviar minha mão."
+                },
+                {
+                    "type": "play",
+                    "seat": 0,
+                    "tile": {
+                        "key": "4-5",
+                        "a": 4,
+                        "b": 5
+                    },
+                    "side": "left",
+                    "at": 1797444240
+                },
+                {
+                    "type": "play",
+                    "seat": 1,
+                    "tile": {
+                        "key": "2-5",
+                        "a": 2,
+                        "b": 5
+                    },
+                    "side": "right",
+                    "at": 1797444246,
+                    "strategy": "Reduzi 7 pontos para aliviar minha mão."
+                },
+                {
+                    "type": "play",
+                    "seat": 2,
+                    "tile": {
+                        "key": "5-5",
+                        "a": 5,
+                        "b": 5
+                    },
+                    "side": "right",
+                    "at": 1797444251,
+                    "strategy": "Reduzi 10 pontos e mantive o 5 aberto para 1 pedra."
+                },
+                {
+                    "type": "pass",
+                    "seat": 3,
+                    "at": 1797444256
+                },
+                {
+                    "type": "play",
+                    "seat": 0,
+                    "tile": {
+                        "key": "1-5",
+                        "a": 1,
+                        "b": 5
+                    },
+                    "side": "right",
+                    "at": 1797444272
+                },
+                {
+                    "type": "play",
+                    "seat": 1,
+                    "tile": {
+                        "key": "1-6",
+                        "a": 1,
+                        "b": 6
+                    },
+                    "side": "right",
+                    "at": 1797444278,
+                    "strategy": "Reduzi 7 pontos para aliviar minha mão."
+                },
+                {
+                    "type": "play",
+                    "seat": 2,
+                    "tile": {
+                        "key": "5-6",
+                        "a": 5,
+                        "b": 6
+                    },
+                    "side": "right",
+                    "at": 1797444283,
+                    "strategy": "Reduzi 11 pontos para aliviar minha mão."
+                },
+                {
+                    "type": "pass",
+                    "seat": 3,
+                    "at": 1797444289
+                },
+                {
+                    "type": "play",
+                    "seat": 0,
                     "tile": {
                         "key": "0-5",
                         "a": 0,
                         "b": 5
                     },
                     "side": "right",
-                    "at": 1797438504,
-                    "strategy": "Reduzi 5 pontos e mantive o 5 aberto para 2 pedras."
-                },
-                {
-                    "type": "play",
-                    "seat": 2,
-                    "tile": {
-                        "key": "4-5",
-                        "a": 4,
-                        "b": 5
-                    },
-                    "side": "right",
-                    "at": 1797438509,
-                    "strategy": "Reduzi 9 pontos e mantive o 4 aberto para 2 pedras."
-                },
-                {
-                    "type": "play",
-                    "seat": 3,
-                    "tile": {
-                        "key": "2-5",
-                        "a": 2,
-                        "b": 5
-                    },
-                    "side": "left",
-                    "at": 1797438515,
-                    "strategy": "Reduzi 7 pontos e mantive o 5 aberto para 1 pedra."
-                },
-                {
-                    "type": "play",
-                    "seat": 0,
-                    "tile": {
-                        "key": "5-6",
-                        "a": 5,
-                        "b": 6
-                    },
-                    "side": "left",
-                    "at": 1797438517
+                    "at": 1797444291
                 },
                 {
                     "type": "play",
                     "seat": 1,
                     "tile": {
-                        "key": "4-4",
-                        "a": 4,
+                        "key": "0-4",
+                        "a": 0,
                         "b": 4
                     },
-                    "side": "right",
-                    "at": 1797438522,
-                    "strategy": "Reduzi 8 pontos para aliviar minha mão."
+                    "side": "left",
+                    "at": 1797444296,
+                    "strategy": "Reduzi 4 pontos para aliviar minha mão."
                 },
                 {
-                    "type": "play",
+                    "type": "pass",
                     "seat": 2,
-                    "tile": {
-                        "key": "2-6",
-                        "a": 2,
-                        "b": 6
-                    },
-                    "side": "left",
-                    "at": 1797438528,
-                    "strategy": "Reduzi 8 pontos e mantive o 2 aberto para 1 pedra."
+                    "at": 1797444302
                 },
                 {
                     "type": "play",
                     "seat": 3,
                     "tile": {
+                        "key": "0-3",
+                        "a": 0,
+                        "b": 3
+                    },
+                    "side": "right",
+                    "at": 1797444307,
+                    "strategy": "Reduzi 3 pontos e mantive o 3 aberto para 1 pedra."
+                },
+                {
+                    "type": "play",
+                    "seat": 0,
+                    "tile": {
+                        "key": "0-2",
+                        "a": 0,
+                        "b": 2
+                    },
+                    "side": "left",
+                    "at": 1797444309
+                },
+                {
+                    "type": "play",
+                    "seat": 1,
+                    "tile": {
+                        "key": "1-3",
+                        "a": 1,
+                        "b": 3
+                    },
+                    "side": "right",
+                    "at": 1797444315,
+                    "strategy": "Reduzi 4 pontos e mantive o 1 aberto para 1 pedra."
+                },
+                {
+                    "type": "play",
+                    "seat": 2,
+                    "tile": {
+                        "key": "2-4",
+                        "a": 2,
+                        "b": 4
+                    },
+                    "side": "left",
+                    "at": 1797444320,
+                    "strategy": "Reduzi 6 pontos e mantive o 4 aberto para 1 pedra."
+                },
+                {
+                    "type": "play",
+                    "seat": 3,
+                    "tile": {
+                        "key": "0-1",
+                        "a": 0,
+                        "b": 1
+                    },
+                    "side": "right",
+                    "at": 1797444325,
+                    "strategy": "Reduzi 1 pontos para aliviar minha mão."
+                },
+                {
+                    "type": "pass",
+                    "seat": 0,
+                    "at": 1797444331
+                },
+                {
+                    "type": "pass",
+                    "seat": 1,
+                    "at": 1797444337
+                },
+                {
+                    "type": "play",
+                    "seat": 2,
+                    "tile": {
                         "key": "1-4",
                         "a": 1,
                         "b": 4
                     },
-                    "side": "right",
-                    "at": 1797438533,
-                    "strategy": "Reduzi 5 pontos e mantive o 1 aberto para 1 pedra."
+                    "side": "left",
+                    "at": 1797444342,
+                    "strategy": "Reduzi 5 pontos para aliviar minha mão."
+                },
+                {
+                    "type": "pass",
+                    "seat": 3,
+                    "at": 1797444347
+                },
+                {
+                    "type": "play",
+                    "seat": 0,
+                    "tile": {
+                        "key": "1-1",
+                        "a": 1,
+                        "b": 1
+                    },
+                    "side": "left",
+                    "at": 1797444349
+                },
+                {
+                    "type": "round_end",
+                    "result": {
+                        "winnerTeam": 0,
+                        "points": 2,
+                        "kind": "carroça",
+                        "winnerSeat": 0,
+                        "winningTileKey": "1-1",
+                        "reason": "batida",
+                        "pipTotals": null
+                    },
+                    "at": 1797444349
                 }
             ],
-            "status": "playing",
-            "roundResult": null
+            "status": "finished",
+            "roundResult": {
+                "winnerTeam": 0,
+                "points": 2,
+                "kind": "carroça",
+                "winnerSeat": 0,
+                "winningTileKey": "1-1",
+                "reason": "batida",
+                "pipTotals": null
+            }
         },
-        "createdAt": 1797437117,
+        "createdAt": 1797443126,
         "nextRoundAt": null,
-        "winnerTeam": null,
-        "finishedAt": null,
-        "roundEndedAt": 1797438482.056047,
-        "botTurnSeat": 0,
-        "botTurnAt": 1797438563.404737
+        "winnerTeam": 0,
+        "finishedAt": 1797444349,
+        "roundEndedAt": 1797444349.606794
     }
 }

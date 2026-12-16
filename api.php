@@ -120,7 +120,7 @@ try {
                 if (!isset($payload['side']) || !is_string($payload['side'])) throw new DomainException('Escolha uma ponta válida da mesa.');
                 $side = $payload['side'];
                 if (!in_array($side, ['left', 'right'], true)) throw new DomainException('Escolha uma ponta válida da mesa.');
-                if (!isset($payload['tileKey']) || !is_string($payload['tileKey']) || !preg_match('/^[0-6]-[0-6]$/', $payload['tileKey'])) throw new DomainException('Pedra inválida.');
+                if (!isset($payload['tileKey']) || !is_string($payload['tileKey']) || !preg_match('/^(?:[0-9]|1[0-2])-(?:[0-9]|1[0-2])$/', $payload['tileKey'])) throw new DomainException('Pedra inválida.');
                 LobbyService::play($state, $playerId, $payload['tileKey'], $side);
                 return LobbyService::currentState($state, $playerId);
             case 'pass':

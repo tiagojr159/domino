@@ -18,9 +18,9 @@ Se a hospedagem desativar `.htaccess` ou não oferecer PHP 7.4+, ajuste a config
 - Informe um nome e escolha uma partida solo ou multiplayer.
 - No modo solo, você joga com três bots. No lobby, convide jogadores online e escolha 2, 3 ou 4 humanos. Quando o grupo atingir a quantidade escolhida, a partida começa; quem estiver aguardando também pode iniciar antes e preencher as posições restantes com bots.
 - Os assentos 1 e 3 formam uma dupla; os assentos 2 e 4 formam a outra. Cada pessoa vê somente a própria mão. Bots recebem a própria mão e informações públicas da mesa.
-- Cada rodada usa as 28 pedras: seis para cada assento e quatro no dorme. Não há compra do dorme.
+- Cada rodada normal usa o conjunto duplo-seis: seis pedras por jogador e quatro no dorme. Não há compra do dorme.
 - A maior carroça na mão abre a rodada. Se ninguém recebeu uma carroça, abre a pedra de maior soma. Se não puder jogar, passe a vez.
-- Batida simples vale 1; carroça, 2; lá e ló, 3; carroça cruzada, 4. Se a mesa fechar, vence a equipe com a menor soma de pontos nas pedras restantes e marca 1 ponto. Se houver empate no fechamento, ninguém pontua e uma nova rodada é distribuída.
+- Batida simples vale 1; carroça, 2; lá e ló, 3; carroça cruzada, 4. Se a mesa fechar, vence a equipe cujo jogador tiver a menor soma individual nas pedras restantes e marca 1 ponto. Se empatar, todos revelam as mãos, ninguém pontua e começa o desempate com o conjunto duplo-doze: seis pedras por jogador, o restante no dorme e abertura obrigatória com 12–12. A equipe vencedora do desempate marca 2 pontos; se ele também fechar empatado, outra rodada de desempate é distribuída.
 - A equipe que alcançar a meta configurada vence a partida. O padrão é 6 pontos.
 
 ## Multiplayer e reconexão

@@ -15,18 +15,32 @@ final class ScoringService
 
     public static function closing(array $hands): array
     {
-        $totals = [0, 0];
+        $playerTotals = [0, 0, 0, 0];
         foreach ($hands as $seat => $hand) {
-            foreach ($hand as $tile) $totals[$seat % 2] += $tile['a'] + $tile['b'];
+            foreach ($hand as $tile) $playerTotals[$seat] += $tile['a'] + $tile['b'];
         }
-        $winner = $totals[0] === $totals[1] ? null : ($totals[0] < $totals[1] ? 0 : 1);
+        $lowestHandTotals = [
+            min($playerTotals[0], $playerTotals[2]),
+            min($playerTotals[1], $playerTotals[3]),
+        ];
+        $teamTotals = [
+            $playerTotals[0] + $playerTotals[2],
+            $playerTotals[1] + $playerTotals[3],
+        ];
+        $winner = $lowestHandTotals[0] === $lowestHandTotals[1]
+            ? null
+            : ($lowestHandTotals[0] < $lowestHandTotals[1] ? 0 : 1);
         return [
             'winnerTeam' => $winner,
             'points' => $winner === null ? 0 : 1,
             'kind' => $winner === null ? 'empate no fechamento' : 'fechamento',
             'winnerSeat' => null,
             'reason' => 'fechamento',
-            'pipTotals' => $totals,
+            'pipTotals' => null,
+            'teamPipTotals' => $teamTotals,
+            'playerPipTotals' => $playerTotals,
+            'lowestHandTotals' => $lowestHandTotals,
+            'tieBreakRequired' => $winner === null,
         ];
     }
 }

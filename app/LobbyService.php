@@ -607,6 +607,7 @@ final class LobbyService
         $myTurn = $meSeat !== null && $round['currentSeat'] === $meSeat && $room['status'] === 'playing';
         $legal = $myTurn ? DominoRules::legalOptions($round, $meSeat) : [];
         $public['roundNumber'] = $round['number'];
+        $public['doubleTwelve'] = !empty($round['doubleTwelve']);
         $public['currentSeat'] = $round['currentSeat'];
         $public['leftEnd'] = $round['leftEnd'];
         $public['rightEnd'] = $round['rightEnd'];
@@ -630,12 +631,20 @@ final class LobbyService
             return ['type' => 'round_end', 'result' => $event['result']];
         }, array_slice($round['events'], -10));
         $public['roundResult'] = $round['roundResult'];
-        if (($round['roundResult']['reason'] ?? null) === 'fechamento') {
+        if (in_array($room['status'], ['intermission', 'finished'], true)) {
+            $public['revealedDorme'] = array_values($round['dorme']);
+        }
+        if ($round['roundResult'] !== null && in_array($room['status'], ['intermission', 'finished'], true)) {
             $public['revealedHands'] = array_map(static fn(array $hand): array => array_values($hand), $round['hands']);
+        }
+        if (($round['roundResult']['reason'] ?? null) === 'fechamento') {
             $public['revealUntil'] = (float)($room['roundEndedAt'] ?? microtime(true)) + 4.0;
         }
         $public['winnerTeam'] = $room['winnerTeam'];
-        if ($room['status'] === 'intermission') $public['nextRoundIn'] = max(0, $room['nextRoundAt'] - time());
+        if ($room['status'] === 'intermission') {
+            $public['nextRoundIn'] = max(0, $room['nextRoundAt'] - time());
+            $public['shuffleAt'] = $room['nextRoundAt'] - 5;
+        }
         if ($room['status'] === 'finished') {
             $public['finalScore'] = $room['score'];
             $public['endReason'] = $room['endReason'] ?? null;

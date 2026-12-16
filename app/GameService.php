@@ -66,7 +66,9 @@ final class GameService
         if ($room['status'] === 'intermission' && ($room['nextRoundAt'] ?? PHP_INT_MAX) <= time()) {
             $previousResult = $room['round']['roundResult'] ?? null;
             $winnerSeat = isset($previousResult['winnerSeat']) ? (int)$previousResult['winnerSeat'] : null;
-            $room['round'] = DominoGame::newRound($room['players'], $room['round']['number'] + 1, $winnerSeat);
+            $doubleTwelve = !empty($room['pendingDoubleTwelve']);
+            $room['round'] = DominoGame::newRound($room['players'], $room['round']['number'] + 1, $winnerSeat, $doubleTwelve);
+            unset($room['pendingDoubleTwelve']);
             $room['status'] = 'playing';
             $room['nextRoundAt'] = null;
             unset($room['botTurnSeat'], $room['botTurnAt']);
@@ -130,6 +132,17 @@ final class GameService
     private static function roundFinished(array &$room, array $result, array &$state): void
     {
         if (!array_key_exists('winnerTeam', $result)) return;
+        if (!empty($room['round']['doubleTwelve']) && $result['winnerTeam'] !== null) {
+            $result['points'] = 2;
+            $result['kind'] = 'rodada de desempate com carroça de 12';
+            $lastEvent = array_key_last($room['round']['events']);
+            if ($lastEvent !== null && ($room['round']['events'][$lastEvent]['type'] ?? '') === 'round_end') {
+                $room['round']['events'][$lastEvent]['result'] = $result;
+            }
+        }
+        if (($result['reason'] ?? null) === 'fechamento' && $result['winnerTeam'] === null) {
+            $room['pendingDoubleTwelve'] = true;
+        }
         if ($result['winnerTeam'] !== null && $result['points'] > 0) {
             $room['score'][$result['winnerTeam']] += $result['points'];
         }
@@ -146,7 +159,9 @@ final class GameService
             RankingService::recordMatch($state, $room);
         } else {
             $room['status'] = 'intermission';
-            $room['nextRoundAt'] = time() + 5;
+            // Keep the completed round visible for 10 seconds, then animate
+            // the shuffle for 5 seconds before dealing the next round.
+            $room['nextRoundAt'] = time() + 15;
         }
     }
 }

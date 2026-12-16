@@ -798,6 +798,11 @@ button {
   line-height: 1.6
 }
 
+.game-layout {
+  width: 100%;
+  min-width: 0;
+}
+
 .game-screen {
   width: 100%
 }
@@ -1249,6 +1254,10 @@ button {
 .pip[data-cell="8"] {
   grid-area: 3/3
 }
+.pip[data-cell="9"] { grid-area: 4/1; }
+.pip[data-cell="10"] { grid-area: 4/2; }
+.pip[data-cell="11"] { grid-area: 4/3; }
+.domino-half.high-pip { grid-template-rows: repeat(4, 1fr); }
 
 .tile-hand {
   cursor: grab
@@ -2909,15 +2918,15 @@ button {
 
 @media(min-width:561px) {
   .game-screen {
-    min-height: calc(100vh - 116px);
+    min-height: 0;
     display: flex;
     flex-direction: column
   }
 
   .game-table {
-    flex: 1;
-    min-height: 445px;
-    grid-template-rows: minmax(89px, auto) minmax(190px, 1fr) minmax(89px, auto)
+    flex: none;
+    min-height: 400px;
+    grid-template-rows: minmax(54px, auto) minmax(240px, 1fr) minmax(54px, auto)
   }
 
   .hand-area {
@@ -4019,6 +4028,69 @@ button {
   pointer-events: none;
 }
 
+.dorme-tiles {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+
+.dorme-tiles > :nth-child(1) { left: 8px; top: 8px; }
+.dorme-tiles > :nth-child(2) { left: calc(8px + var(--board-cell, 44px) + 5px); top: 8px; }
+.dorme-tiles > :nth-child(3) { right: 8px; top: 8px; }
+.dorme-tiles > :nth-child(4) { right: calc(8px + var(--board-cell, 44px) + 5px); top: 8px; }
+
+.dorme-tile {
+  position: absolute;
+  display: block;
+  width: var(--board-cell, 44px);
+  height: calc(2 * var(--board-cell, 44px));
+  border: 1px solid #e4e0c9;
+  border-radius: 6px;
+  background: repeating-linear-gradient(135deg,#f1edd7 0 6px,#d9ddc6 6px 10px);
+  box-shadow: 0 2px 5px #0006,inset 0 1px 0 #fff;
+}
+
+.dorme-face-tile .domino {
+  width: calc(2 * var(--board-cell, 44px));
+  height: var(--board-cell, 44px);
+  flex-direction: row;
+  transform: rotate(90deg);
+}
+
+.dorme-face-tile,
+.dorme-face-tile .domino {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.dorme-face-tile .domino {
+  display: flex;
+  padding: 3px;
+  border-radius: 6px;
+}
+
+.dorme-face-tile .domino.double-domino { flex-direction: row; }
+.dorme-face-tile .domino-half+.domino-half { border-left: 1px solid #9ba294; border-top: 0; }
+.dorme-face-tile .pip { width: 6px; height: 6px; }
+
+.dorme-tiles.revealed .dorme-face-tile {
+  position: absolute;
+  width: var(--board-cell, 44px);
+  height: calc(2 * var(--board-cell, 44px));
+}
+
+.dorme-tiles.revealed .dorme-face-tile .domino {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(2 * var(--board-cell, 44px));
+  height: var(--board-cell, 44px);
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
 .table-edge-hands {
   position: absolute;
   width: clamp(94px, 27%, 168px);
@@ -4065,6 +4137,14 @@ button {
 }
 
 @media (max-width: 560px) {
+  .dorme-tiles { z-index: 5; }
+  .dorme-tiles > :nth-child(1) { left: 4px; top: 6px; }
+  .dorme-tiles > :nth-child(2) { left: calc(4px + var(--board-cell, 44px) + 4px); top: 6px; }
+  .dorme-tiles > :nth-child(3) { right: 4px; top: 6px; }
+  .dorme-tiles > :nth-child(4) { right: calc(4px + var(--board-cell, 44px) + 4px); top: 6px; }
+  .dorme-tile { border-radius: 4px; background: repeating-linear-gradient(135deg,#f1edd7 0 4px,#d9ddc6 4px 7px); }
+  .dorme-face-tile .domino { padding: 2px; border-radius: 4px; }
+  .dorme-face-tile .pip { width: min(7px, calc(var(--board-cell) / 5)); height: min(7px, calc(var(--board-cell) / 5)); }
   .game-table {
     display: grid;
     grid-template-columns: 32px minmax(0, 1fr) 32px;
@@ -4171,8 +4251,8 @@ button {
 }
 
 .revealed-hand .revealed-tile {
-  width: 32px;
-  height: 19px;
+  width: 64px;
+  height: 40px;
   padding: 1px;
   border-radius: 4px;
   cursor: default;
@@ -4180,8 +4260,8 @@ button {
 }
 
 .revealed-hand .revealed-tile .pip {
-  width: 2px;
-  height: 2px
+  width: 4px;
+  height: 4px
 }
 
 .revealed-hand .revealed-tile.revealed-highlight {
@@ -4204,11 +4284,89 @@ button {
   }
 
   .game-table>.table-seat.center {
-    min-height: 0 !important
+    flex: 0 0 auto !important;
+    min-height: 0 !important;
+    width: 100%
   }
 
   .game-table>.table-seat.center .board-zone {
-    min-height: 0 !important;
+    height: max(220px, var(--board-content-height, 220px)) !important;
+    min-height: 220px !important;
     padding: 0 !important
   }
+
+  .game-table>.table-seat.center .board-pieces {
+    min-height: 0;
+    height: 100%
+  }
+}
+
+@media(max-width:560px) {
+  .game-screen + .finish-panel { margin: 10px 0 0; }
+
+  .game-table.hands-revealed {
+    display: block !important;
+    position: relative;
+    min-height: 360px !important;
+    overflow: hidden;
+  }
+
+  .game-table.hands-revealed>.table-seat.center {
+    display: flex !important;
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+
+  .game-table.hands-revealed>.table-seat.center .board-zone {
+    height: max(360px, var(--board-content-height, 360px)) !important;
+    min-height: 360px !important;
+  }
+
+  .game-table.hands-revealed>.table-seat.center .board-pieces {
+    height: 100%;
+    min-height: 360px;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .game-table.hands-revealed>.table-seat[data-seat] {
+    position: absolute !important;
+    width: 100px !important;
+    height: 54px !important;
+    min-height: 0 !important;
+    margin: 0;
+    padding: 3px;
+    display: flex !important;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+    z-index: 1 !important;
+  }
+
+  .game-table.hands-revealed>.table-seat[data-seat] .revealed-hand {
+    position: absolute;
+    z-index: 2;
+    left: 50%;
+    top: auto;
+    bottom: 100%;
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    transform: translateX(-50%);
+    justify-content: center;
+    padding: 3px 5px;
+    border: 1px solid #d9e9ba55;
+    border-radius: 7px;
+    background: #082a20eF;
+    box-shadow: 0 2px 7px #0007;
+  }
+
+  .game-table.hands-revealed>.table-seat.top { top: -2px !important; left: 50% !important; transform: translateX(-50%) !important; }
+  .game-table.hands-revealed>.table-seat.bottom { bottom: -2px !important; left: 50% !important; transform: translateX(-50%) !important; }
+  .game-table.hands-revealed>.table-seat.left { top: 48% !important; left: 0 !important; transform: translateY(-50%) !important; }
+  .game-table.hands-revealed>.table-seat.right { top: 48% !important; right: 0 !important; transform: translateY(-50%) !important; }
+  .game-table.hands-revealed .seat-badge { display: flex !important; flex-direction: row; justify-content: flex-start; }
+  .game-table.hands-revealed .revealed-hand { justify-content: flex-start; gap: 3px; }
+  .game-table.hands-revealed .revealed-hand .revealed-tile { width: 54px; height: 34px; }
+  .game-table.hands-revealed .revealed-hand .revealed-tile .pip { width: 3.5px; height: 3.5px; }
 }
