@@ -1371,7 +1371,7 @@ button {
   cursor: pointer;
   color: #43534a;
   opacity: .78;
-  font-size: 8px;
+  font-size: 16px;
   font-weight: 800;
   line-height: 1;
   text-transform: uppercase;
@@ -1385,6 +1385,8 @@ button {
   justify-content: center;
   min-height: 0;
   white-space: nowrap;
+  font-size: inherit;
+  font-weight: 900;
 }
 
 .hand .pass-tile-label + .pass-tile-label {
@@ -1403,7 +1405,7 @@ button {
 
 @media (max-width: 560px) {
   .hand .pass-tile {
-    font-size: 10px;
+    font-size: 12px;
   }
 }
 

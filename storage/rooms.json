@@ -8316,7 +8316,7 @@
         "targetScore": 6,
         "score": [
             5,
-            4
+            5
         ],
         "players": [
             {
@@ -8341,45 +8341,23 @@
             }
         ],
         "round": {
-            "number": 9,
+            "number": 10,
             "doubleTwelve": false,
             "hands": [
                 [
                     {
-                        "key": "0-1",
+                        "key": "0-3",
                         "a": 0,
-                        "b": 1
+                        "b": 3
                     },
                     {
-                        "key": "0-6",
-                        "a": 0,
-                        "b": 6
-                    },
-                    {
-                        "key": "2-5",
-                        "a": 2,
-                        "b": 5
-                    },
-                    {
-                        "key": "1-2",
+                        "key": "1-3",
                         "a": 1,
-                        "b": 2
+                        "b": 3
                     },
                     {
-                        "key": "0-2",
-                        "a": 0,
-                        "b": 2
-                    }
-                ],
-                [
-                    {
-                        "key": "0-5",
-                        "a": 0,
-                        "b": 5
-                    },
-                    {
-                        "key": "1-5",
-                        "a": 1,
+                        "key": "5-5",
+                        "a": 5,
                         "b": 5
                     },
                     {
@@ -8388,26 +8366,48 @@
                         "b": 4
                     },
                     {
-                        "key": "1-4",
-                        "a": 1,
-                        "b": 4
+                        "key": "2-5",
+                        "a": 2,
+                        "b": 5
                     }
                 ],
                 [
                     {
-                        "key": "6-6",
-                        "a": 6,
+                        "key": "5-6",
+                        "a": 5,
+                        "b": 6
+                    },
+                    {
+                        "key": "1-4",
+                        "a": 1,
+                        "b": 4
+                    },
+                    {
+                        "key": "2-4",
+                        "a": 2,
+                        "b": 4
+                    },
+                    {
+                        "key": "0-6",
+                        "a": 0,
                         "b": 6
                     },
                     {
                         "key": "3-4",
                         "a": 3,
                         "b": 4
+                    }
+                ],
+                [
+                    {
+                        "key": "0-0",
+                        "a": 0,
+                        "b": 0
                     },
                     {
-                        "key": "2-2",
-                        "a": 2,
-                        "b": 2
+                        "key": "0-1",
+                        "a": 0,
+                        "b": 1
                     },
                     {
                         "key": "1-1",
@@ -8415,8 +8415,13 @@
                         "b": 1
                     },
                     {
-                        "key": "4-6",
-                        "a": 4,
+                        "key": "3-3",
+                        "a": 3,
+                        "b": 3
+                    },
+                    {
+                        "key": "6-6",
+                        "a": 6,
                         "b": 6
                     }
                 ],
@@ -8427,84 +8432,84 @@
                         "b": 3
                     },
                     {
-                        "key": "3-6",
-                        "a": 3,
+                        "key": "0-2",
+                        "a": 0,
+                        "b": 2
+                    },
+                    {
+                        "key": "1-5",
+                        "a": 1,
+                        "b": 5
+                    },
+                    {
+                        "key": "2-6",
+                        "a": 2,
                         "b": 6
                     },
                     {
-                        "key": "0-4",
-                        "a": 0,
-                        "b": 4
-                    },
-                    {
-                        "key": "1-3",
+                        "key": "1-6",
                         "a": 1,
-                        "b": 3
-                    },
-                    {
-                        "key": "0-3",
-                        "a": 0,
-                        "b": 3
+                        "b": 6
                     }
                 ]
             ],
             "dorme": [
                 {
-                    "key": "0-0",
+                    "key": "0-4",
                     "a": 0,
-                    "b": 0
+                    "b": 4
                 },
                 {
-                    "key": "1-6",
-                    "a": 1,
-                    "b": 6
-                },
-                {
-                    "key": "3-5",
-                    "a": 3,
+                    "key": "0-5",
+                    "a": 0,
                     "b": 5
                 },
                 {
-                    "key": "3-3",
-                    "a": 3,
-                    "b": 3
+                    "key": "2-2",
+                    "a": 2,
+                    "b": 2
+                },
+                {
+                    "key": "1-2",
+                    "a": 1,
+                    "b": 2
                 }
             ],
             "board": [
                 {
                     "tile": {
-                        "key": "2-6",
-                        "a": 2,
+                        "key": "4-6",
+                        "a": 4,
                         "b": 6
                     },
                     "oriented": [
-                        2,
+                        4,
                         6
                     ],
-                    "side": "left",
-                    "seat": 1
-                },
-                {
-                    "tile": {
-                        "key": "5-6",
-                        "a": 5,
-                        "b": 6
-                    },
-                    "oriented": [
-                        6,
-                        5
-                    ],
-                    "side": "left",
+                    "side": "right",
                     "seat": 3
                 },
                 {
                     "tile": {
-                        "key": "5-5",
-                        "a": 5,
+                        "key": "3-6",
+                        "a": 3,
+                        "b": 6
+                    },
+                    "oriented": [
+                        6,
+                        3
+                    ],
+                    "side": "right",
+                    "seat": 0
+                },
+                {
+                    "tile": {
+                        "key": "3-5",
+                        "a": 3,
                         "b": 5
                     },
                     "oriented": [
-                        5,
+                        3,
                         5
                     ],
                     "side": "right",
@@ -8522,42 +8527,58 @@
                     ],
                     "side": "right",
                     "seat": 2
-                },
-                {
-                    "tile": {
-                        "key": "2-4",
-                        "a": 2,
-                        "b": 4
-                    },
-                    "oriented": [
-                        4,
-                        2
-                    ],
-                    "side": "right",
-                    "seat": 0
                 }
             ],
-            "leftEnd": 2,
-            "rightEnd": 2,
-            "currentSeat": 2,
-            "openingSeat": 1,
+            "leftEnd": 4,
+            "rightEnd": 4,
+            "currentSeat": 0,
+            "openingSeat": 3,
             "openingTileKey": null,
             "openingAnyTile": true,
-            "anchorTileKey": "5-5",
-            "passStreak": 0,
-            "passHistory": [],
+            "anchorTileKey": "4-6",
+            "passStreak": 1,
+            "passHistory": [
+                {
+                    "seat": 3,
+                    "left": 4,
+                    "right": 4
+                }
+            ],
             "events": [
+                {
+                    "type": "play",
+                    "seat": 3,
+                    "tile": {
+                        "key": "4-6",
+                        "a": 4,
+                        "b": 6
+                    },
+                    "side": "right",
+                    "at": 1797465690,
+                    "strategy": "Reduzi 10 pontos e mantive o 6 aberto para 2 pedras."
+                },
+                {
+                    "type": "play",
+                    "seat": 0,
+                    "tile": {
+                        "key": "3-6",
+                        "a": 3,
+                        "b": 6
+                    },
+                    "side": "right",
+                    "at": 1797465695
+                },
                 {
                     "type": "play",
                     "seat": 1,
                     "tile": {
-                        "key": "5-5",
-                        "a": 5,
+                        "key": "3-5",
+                        "a": 3,
                         "b": 5
                     },
                     "side": "right",
-                    "at": 1797465485,
-                    "strategy": "Reduzi 10 pontos e mantive o 5 aberto para 2 pedras."
+                    "at": 1797465700,
+                    "strategy": "Reduzi 8 pontos e mantive o 5 aberto para 1 pedra."
                 },
                 {
                     "type": "play",
@@ -8568,43 +8589,13 @@
                         "b": 5
                     },
                     "side": "right",
-                    "at": 1797465490,
-                    "strategy": "Reduzi 9 pontos e mantive o 4 aberto para 2 pedras."
+                    "at": 1797465705,
+                    "strategy": "Reduzi 9 pontos para aliviar minha mão."
                 },
                 {
-                    "type": "play",
+                    "type": "pass",
                     "seat": 3,
-                    "tile": {
-                        "key": "5-6",
-                        "a": 5,
-                        "b": 6
-                    },
-                    "side": "left",
-                    "at": 1797465496,
-                    "strategy": "Reduzi 11 pontos e mantive o 6 aberto para 1 pedra."
-                },
-                {
-                    "type": "play",
-                    "seat": 0,
-                    "tile": {
-                        "key": "2-4",
-                        "a": 2,
-                        "b": 4
-                    },
-                    "side": "right",
-                    "at": 1797465502
-                },
-                {
-                    "type": "play",
-                    "seat": 1,
-                    "tile": {
-                        "key": "2-6",
-                        "a": 2,
-                        "b": 6
-                    },
-                    "side": "left",
-                    "at": 1797465507,
-                    "strategy": "Reduzi 8 pontos para aliviar minha mão."
+                    "at": 1797465710
                 }
             ],
             "status": "playing",
@@ -8614,8 +8605,8 @@
         "nextRoundAt": null,
         "winnerTeam": null,
         "finishedAt": null,
-        "roundEndedAt": 1797465465.43978,
-        "botTurnSeat": 2,
-        "botTurnAt": 1797465512.837326
+        "roundEndedAt": 1797465669.311357,
+        "botTurnSeat": 0,
+        "botTurnAt": 1797465740.906316
     }
 }
