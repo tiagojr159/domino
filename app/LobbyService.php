@@ -56,7 +56,7 @@ final class LobbyService
             'ownerId' => $playerId,
             'humanMembers' => [$member],
             'botCount' => 3,
-            'targetHumans' => 3,
+            'targetHumans' => 4,
             'targetScore' => $targetScore,
             'score' => [0, 0],
             'players' => [],
@@ -418,6 +418,7 @@ final class LobbyService
         }
         unset($invite);
         foreach ($state['rooms'] as &$room) {
+            if (($room['isPublic'] ?? false) && $room['status'] === 'waiting') $room['targetHumans'] = 4;
             self::pruneVoiceCall($room);
             if (in_array($room['status'], ['playing', 'intermission'], true)) GameService::advance($room, $state);
             self::pruneVoiceCall($room);
