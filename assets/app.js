@@ -444,6 +444,7 @@
       roundBatidaStartedAt = Date.now();
       if (soundOn && before?.room?.id === room.id && before.room.roundNumber === room.roundNumber) {
         batidaAudio.play().catch(() => { if (soundOn) playSound('tile'); });
+        playSound('win');
       }
       const highlightRoomId = room.id;
       const highlightRoundNumber = room.roundNumber;
@@ -451,7 +452,7 @@
         if (current?.room?.id === highlightRoomId && current.room.roundNumber === highlightRoundNumber) {
           render(current);
         }
-      }, 2000);
+      }, 10000);
     }
     if (roundResult && room.status === 'intermission') {
       const key = `${room.id}:${room.roundNumber}`;
@@ -651,7 +652,7 @@
     const result = room?.roundResult;
     if (result?.reason !== 'batida') return;
     const roundKey = room.id + ':' + room.roundNumber + ':' + result.winnerSeat;
-    if (roundBatidaKey !== roundKey || Date.now() - roundBatidaStartedAt >= 2000) return;
+    if (roundBatidaKey !== roundKey || Date.now() - roundBatidaStartedAt >= 10000) return;
     const lastPlay = [...(room.events || [])].reverse().find(event =>
       event.type === 'play' && event.seat === result.winnerSeat);
     const tileKey = result.winningTileKey || lastPlay?.tile?.key || roundBatidaTileKey;
