@@ -53,6 +53,8 @@
   // Domino shuffle by freesound_community, from Pixabay (Pixabay Content License).
   const dominoShuffleAudio = new Audio('assets/domino-shuffle.mp3');
   dominoShuffleAudio.preload = 'auto';
+  const roomIntroAudio = new Audio(encodeURI('images/music_for_videos-jazz-logo-164941.mp3'));
+  roomIntroAudio.preload = 'auto';
   let scoreSnapshot = { roomId: '', a: null, b: null };
   let voiceCallId = '';
   let voiceConnectionId = '';
@@ -395,7 +397,7 @@
     if (!next) return;
     const before = current;
     const roomJustStarted = next.room?.status === 'playing' && before?.room?.id === next.room.id && before.room.status === 'waiting' && introRoomId !== next.room.id;
-    if (roomJustStarted) { introRoomId = next.room.id; introTimer = Date.now() + 2000; if (soundOn) { dominoShuffleAudio.currentTime = 0; dominoShuffleAudio.play().catch(() => {}); window.setTimeout(() => { dominoShuffleAudio.pause(); dominoShuffleAudio.currentTime = 0; }, 2000); } }
+    if (roomJustStarted) { introRoomId = next.room.id; introTimer = Date.now() + 2000; if (soundOn) { roomIntroAudio.currentTime = 0; roomIntroAudio.play().catch(() => {}); } }
     const creatorEnded = next.room?.endReason === 'creator_left' && next.room.status === 'finished'
       && before?.room?.id === next.room.id && before.room.status !== 'finished';
     const wasMyTurn = before?.room?.status === 'playing' && before.room.currentSeat === before.room.mySeat;
@@ -418,6 +420,10 @@
       if (next.room.winnerTeam !== null) {
         const won = next.room.winnerTeam === next.room.mySeat % 2;
         playSound(won ? 'win' : 'lose');
+        if (soundOn) {
+          roomIntroAudio.currentTime = 0;
+          roomIntroAudio.play().catch(() => {});
+        }
       }
     }
     const room = next.room;
@@ -443,6 +449,14 @@
       if (newBotPlay) speakNeural(newBotPlay.strategy);
     }
     const roundResult = room?.roundResult;
+    if (roundResult && previousRoom?.id === room.id && (previousRoom.roundNumber !== room.roundNumber || !previousRoom.roundResult)) {
+      const winnerTeam = roundResult.winnerTeam;
+      const teamNames = [0, 1].map(team => room.seats.filter(seat => seat.team === team).map(seat => seat.name).join(' e '));
+      const phrase = winnerTeam === null
+        ? `Rodada ${room.roundNumber}: empate no fechamento. Ningu?m marcou pontos.`
+        : `Rodada ${room.roundNumber}: equipe ${winnerTeam === 0 ? 'A' : 'B'}, ${teamNames[winnerTeam]}, venceu por ${roundResult.kind || roundResult.reason} e marcou ${roundResult.points} ${roundResult.points === 1 ? 'ponto' : 'pontos'}.`;
+      speakNeural(phrase);
+    }
     const lastWinnerPlay = [...(room?.events || [])].reverse().find(event =>
       event.type === 'play' && event.seat === roundResult?.winnerSeat);
     const winningTileKey = roundResult?.winningTileKey || lastWinnerPlay?.tile?.key || '';
@@ -480,9 +494,9 @@
       if (roundKey !== celebratedRoundKey) {
         celebratedRoundKey = roundKey;
         const celebrationMessage = roundResult.winnerSeat === room.mySeat ? 'Você ganhou!' : 'Sua dupla ganhou!';
-        const celebrationDelay = roundResult.reason === 'batida' && roundBatidaKey === roundKey
+        const celebrationDelay = room.status === 'finished' ? -1 : roundResult.reason === 'batida' && roundBatidaKey === roundKey
           ? Math.max(0, 2000 - (Date.now() - roundBatidaStartedAt)) : 0;
-        window.setTimeout(() => {
+        if (celebrationDelay >= 0) window.setTimeout(() => {
           if (current?.room?.id === room.id
             && current.room.roundNumber === room.roundNumber
             && current.room.roundResult?.winnerSeat === roundResult.winnerSeat) {
@@ -719,7 +733,7 @@
     if (next?.room?.endReason === 'creator_left' && next.room.status === 'finished') app.insertAdjacentHTML('beforeend', `<aside class="floating-invite creator-ended-balloon" role="status" aria-live="assertive"><span class="eyebrow">Partida encerrada</span><strong>O líder ${esc(next.room.endedBy || 'da partida')} encerrou a partida.</strong><small>Voltando ao início em 5 segundos…</small></aside>`);
     if (introTimer && Date.now() < introTimer) app.insertAdjacentHTML('beforeend', `<div class="room-intro-overlay" role="status"><img src="images/Domin%C3%B3%20no%20clube%20secreto.png" alt="Clube secreto de domin?"><span>A partida vai come?ar</span></div>`);
     else if (introTimer) introTimer = null;
-    if (!replay && next?.room?.status === 'finished' && !next.room.endReason) { app.insertAdjacentHTML('beforeend', resultOverlay(next.room)); displayResultImage(next.room); }
+    if (!replay && next?.room?.status === 'finished' && !next.room.endReason && !app.querySelector('.result-overlay')) { app.insertAdjacentHTML('beforeend', resultOverlay(next.room)); displayResultImage(next.room); }
     if (!replay && next?.room) {
       applyBatidaHighlight(next.room);
       renderVoiceControl(next.room);
@@ -1120,23 +1134,27 @@
     img.src = 'images/Painel%20de%20resultados%20Domin%C3%B3%20em%20verde%20esmeralda.png';
     await img.decode();
     const canvas = document.createElement('canvas');
-    canvas.width = 1200; canvas.height = 1200;
+    canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
     const ctx = canvas.getContext('2d');
-    const scale = Math.max(canvas.width / img.width, canvas.height / img.height);
-    const w = img.width * scale, h = img.height * scale;
-    ctx.drawImage(img, (1200 - w) / 2, (1200 - h) / 2, w, h);
-    ctx.fillStyle = 'rgba(3, 24, 19, .88)'; ctx.fillRect(60, 650, 1080, 490);
-    ctx.textAlign = 'center'; ctx.fillStyle = '#e8cf8b'; ctx.font = 'bold 42px sans-serif';
-    ctx.fillText(room.winnerTeam === null ? 'EMPATE' : 'EQUIPE VENCEDORA', 600, 730, 950);
-    const winners = room.seats.filter(seat => room.winnerTeam === null || seat.team === room.winnerTeam).map(seat => seat.name).join('  ?  ');
-    const losers = room.seats.filter(seat => room.winnerTeam !== null && seat.team !== room.winnerTeam).map(seat => seat.name).join('  ?  ');
-    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 56px sans-serif'; ctx.fillText(winners, 600, 820, 980);
-    ctx.fillStyle = '#e8cf8b'; ctx.font = 'bold 65px sans-serif'; ctx.fillText(`${room.score[0]} ? ${room.score[1]}`, 600, 920);
-    if (losers) { ctx.fillStyle = '#d0dad2'; ctx.font = '28px sans-serif'; ctx.fillText(`Equipe advers?ria: ${losers}`, 600, 1020, 980); }
-    return new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    const w = canvas.width, h = canvas.height;
+    ctx.drawImage(img, 0, 0);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const winners = room.seats.filter(seat => room.winnerTeam === null || seat.team === room.winnerTeam).map(seat => seat.name).join('  |  ');
+    const losers = room.seats.filter(seat => room.winnerTeam !== null && seat.team !== room.winnerTeam).map(seat => seat.name).join('  |  ');
+    ctx.fillStyle = '#ead099'; ctx.font = `bold ${Math.round(h * .065)}px sans-serif`;
+    ctx.fillText(room.winnerTeam === null ? 'EMPATE' : 'EQUIPE VENCEDORA', w * .5, h * .31, w * .34);
+    ctx.fillStyle = '#ffffff'; ctx.font = `bold ${Math.round(h * .08)}px sans-serif`;
+    ctx.fillText(winners, w * .5, h * .43, w * .33);
+    ctx.fillStyle = '#ead099'; ctx.font = `bold ${Math.round(h * .12)}px sans-serif`;
+    ctx.fillText(`${room.score[0]}  -  ${room.score[1]}`, w * .5, h * .56, w * .30);
+    if (losers) { ctx.fillStyle = '#d0dad2'; ctx.font = `${Math.round(h * .05)}px sans-serif`; ctx.fillText(`Equipe adversaria: ${losers}`, w * .5, h * .69, w * .35); }
+    const finishedAt = Number(room.matchFinishedAt || Math.floor(Date.now() / 1000));
+    const matchDate = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(finishedAt * 1000));
+    ctx.fillStyle = '#ead099'; ctx.font = `${Math.round(h * .035)}px sans-serif`; ctx.fillText(matchDate, w * .5, h * .76, w * .32);
+    return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Erro ao gerar imagem.')), 'image/png'));
   }
   function resultOverlay(room) {
-    return `<div class="result-overlay" role="dialog" aria-modal="true" aria-label="Resultado da partida"><div class="result-dialog"><img class="result-preview" alt="Resultado da partida"><div class="result-actions"><button class="button button-primary" data-action="share-result">Compartilhar no WhatsApp</button><button class="button button-secondary" data-action="download-result">Baixar imagem</button><button class="button button-secondary" data-action="leave-room">Voltar ao lobby</button></div></div></div>`;
+    return `<div class="result-overlay" role="dialog" aria-modal="true" aria-label="Resultado da partida"><div class="result-dialog"><button type="button" class="result-close" data-action="close-result" aria-label="Fechar resultado" title="Fechar">&times;</button><img class="result-preview" alt="Resultado da partida"><div class="result-actions"><button class="button button-primary" data-action="share-result">Compartilhar no WhatsApp</button><button class="button button-secondary" data-action="download-result">Baixar imagem</button><button class="button button-secondary" data-action="leave-room">Voltar ao lobby</button></div></div></div>`;
   }
   async function displayResultImage(room) {
     const id = room.id;
@@ -1220,13 +1238,13 @@
       return `<button class="button ${selectedTile ? 'button-warm' : 'button-secondary'} end-drop" data-action="play-side" data-side="${side}">${label}</button>`;
     }).join('') : '';
     const helper = room.status === 'intermission' ? `Rodada ${room.roundNumber} encerrada. O placar continua valendo para a partida.` : !isTurn ? 'Aguarde sua vez. Suas pedras ficam visíveis apenas para você.' : !Object.keys(legal).length ? 'Você não tem pedra compatível. Passe a vez.' : sides.length > 1 ? 'Escolha uma ponta ou arraste a pedra até ela.' : 'Clique numa pedra destacada ou arraste-a até uma ponta.';
-    const resultPanel = room.status === 'finished' ? `<div class="finish-panel"><div class="eyebrow">${room.endReason === 'creator_left' ? 'Partida encerrada · criador saiu' : 'Partida concluída'} · ${room.score[0]} × ${room.score[1]}</div><h2>${room.endReason === 'creator_left' ? `${esc(room.endedBy || 'O criador')} saiu. A partida foi encerrada para todos.` : room.winnerTeam === myTeam ? 'Boa partida — sua equipe venceu!' : room.winnerTeam === null ? 'A partida terminou empatada.' : 'Fim de jogo. Vamos para a próxima?'}</h2><p>${room.endReason === 'creator_left' ? 'A mesa foi fechada porque quem iniciou a partida saiu.' : room.winnerTeam === myTeam ? 'Seus pontos foram registrados no ranking.' : 'A pontuação da partida foi salva no histórico.'}</p><div class="finish-actions"><button class="button button-primary" data-action="leave-room">Voltar ao lobby</button></div></div>` : '';
+    const resultPanel = room.status === 'finished' && (room.endReason || room.winnerTeam === null) ? `<div class="finish-panel"><div class="eyebrow">${room.endReason === 'creator_left' ? 'Partida encerrada · criador saiu' : 'Partida concluída'} · ${room.score[0]} × ${room.score[1]}</div><h2>${room.endReason === 'creator_left' ? `${esc(room.endedBy || 'O criador')} saiu. A partida foi encerrada para todos.` : room.winnerTeam === myTeam ? 'Boa partida — sua equipe venceu!' : room.winnerTeam === null ? 'A partida terminou empatada.' : 'Fim de jogo. Vamos para a próxima?'}</h2><p>${room.endReason === 'creator_left' ? 'A mesa foi fechada porque quem iniciou a partida saiu.' : room.winnerTeam === myTeam ? 'Seus pontos foram registrados no ranking.' : 'A pontuação da partida foi salva no histórico.'}</p><div class="finish-actions"><button class="button button-primary" data-action="leave-room">Voltar ao lobby</button></div></div>` : '';
     return `<div class="game-layout">${resultPanel}<section class="screen game-screen">
       <div class="game-topline"><div class="game-title-wrap"><h2 class="display-title">Placar da partida</h2><span class="round-label">Rodada ${room.roundNumber || 1}</span></div><div class="scoreboard" aria-label="Placar: Equipe A ${room.score[0]}, Equipe B ${room.score[1]}"><div class="score-team team-a"><span>Equipe A</span><strong>${room.score[0]}</strong></div><span class="score-separator">×</span><div class="score-team team-b"><span>Equipe B</span><strong>${room.score[1]}</strong></div></div></div>
       <div class="game-table${tableRevealClass}" aria-label="Mesa de dominó"><div class="table-hands-layer" aria-hidden="true">${tableHands}</div>${dormeTiles}${otherSeats}<div class="table-hand-counts" aria-label="Pedras restantes por jogador">${countMarkers}</div><div class="table-seat center"><div class="board-zone"><div class="board-pieces ${roundShuffleActive ? 'round-shuffling' : ''}" data-round="${esc(roundKey)}">${board}</div><div class="board-values"><span>↑ ${room.leftEnd === null ? '—' : room.leftEnd}</span><span>${room.rightEnd === null ? '—' : room.rightEnd} ↓</span></div></div>${dropActions ? `<div class="side-actions">${dropActions}</div>` : ''}</div></div>
       ${room.roundResult && (room.status !== 'finished' || room.roundResult.reason === 'fechamento') ? roundMessage(room) : ''}
       ${handsRevealed ? '' : `<section class="hand-area"><div class="hand-heading"><strong>Sua mão</strong><span>${hand.length} ${hand.length === 1 ? 'pedra' : 'pedras'}</span></div><div class="hand">${passTile}${handTiles || '<span class="subtle">Você bateu nesta rodada.</span>'}</div><div class="hand-help">${esc(helper)}</div></section>`}
-      <div class="game-bottom"><div class="event-strip">${eventSummary(room)}</div>${room.status === 'finished' ? '<div class="sound-hint">Resultado salvo no ranking.</div>' : '<button class="button button-danger button-small" data-action="abandon">Abandonar partida</button>'}</div>
+      <div class="game-bottom"><div class="event-strip">${eventSummary(room)}</div>${room.status === 'finished' ? '' : '<button class="button button-danger button-small" data-action="abandon">Abandonar partida</button>'}</div>
     </section></div>`;
   }
 
@@ -1254,6 +1272,7 @@
     }
     if (action === 'close-replay') { clearInterval(replayTimer); replayTimer = null; replay = null; lastRender = ''; return render(current); }
     if (action === 'restart-replay') { startReplay(); return; }
+    if (action === 'close-result') { app.querySelector('.result-overlay')?.remove(); return; }
     if (action === 'download-result' || action === 'share-result') {
       try {
         const room = current.room;

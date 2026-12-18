@@ -1,5 +1,5 @@
 <?php
-header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob: https://sfxmint.com/dl/domino-09.mp3; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
+header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: https://sfxmint.com/dl/domino-09.mp3; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
 header('X-Frame-Options: DENY');
@@ -21,8 +21,8 @@ $turnCredential = getenv('DOMINO_TURN_CREDENTIAL');
       'urls' => $turnUrl, 'username' => $turnUser, 'credential' => $turnCredential,
   ]), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
   <?php endif; ?>
-  <link rel="stylesheet" href="assets/style.css?v=79">
-  <script src="assets/app.js?v=60" defer></script>
+  <link rel="stylesheet" href="assets/style.css?v=80">
+  <script src="assets/app.js?v=71" defer></script>
 </head>
 <body>
   <div class="ambient ambient-one"></div>

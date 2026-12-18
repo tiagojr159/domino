@@ -612,6 +612,7 @@ final class LobbyService
             'targetHumans' => $room['targetHumans'], 'humanCount' => count($room['humanMembers']),
             'ownerId' => $room['ownerId'], 'seats' => $seats, 'mySeat' => $meSeat,
             'winnerTeam' => $room['winnerTeam'], 'finishedAt' => $room['finishedAt'],
+            'matchFinishedAt' => $room['finishedAt'] ?? null,
             'voice' => self::publicVoice($room, $playerId, $voiceCursor),
         ];
         if ($room['status'] === 'waiting') {
