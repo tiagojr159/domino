@@ -12,6 +12,8 @@ final class RankingService
             'endedAt' => time(),
             'winnerTeam' => $winner,
             'score' => $room['score'],
+            'replayPlayers' => $room['players'],
+            'replayRounds' => array_values($room['replayRounds'] ?? []),
             'players' => [],
         ];
         foreach ($room['players'] as $seat => $participant) {

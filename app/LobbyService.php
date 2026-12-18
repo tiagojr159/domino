@@ -56,6 +56,7 @@ final class LobbyService
             'ownerId' => $playerId,
             'humanMembers' => [$member],
             'botCount' => 3,
+            'botTeams' => [1, 0, 1],
             'targetHumans' => 4,
             'targetScore' => $targetScore,
             'score' => [0, 0],
@@ -81,6 +82,8 @@ final class LobbyService
         if (count($room['humanMembers']) >= (int)$room['targetHumans']) throw new DomainException('Essa sala já está completa.');
         $room['humanMembers'][] = ['id' => $playerId, 'name' => $state['players'][$playerId]['name']];
         $room['botCount'] = max(0, min((int)($room['botCount'] ?? 3), 4 - count($room['humanMembers'])));
+        $room['botTeams'] = array_slice(array_values($room['botTeams'] ?? []), 0, $room['botCount']);
+        while (count($room['botTeams']) < $room['botCount']) $room['botTeams'][] = ((count($room['humanMembers']) + count($room['botTeams'])) % 2);
         $state['rooms'][$roomId] = $room;
         $state['players'][$playerId]['screen'] = 'waiting';
     }
@@ -91,7 +94,10 @@ final class LobbyService
         if (!$room || $room['status'] !== 'waiting' || !($room['isPublic'] ?? false) || !in_array($team, [0, 1], true)) throw new DomainException('Não foi possível alterar a equipe.');
         if ($botIndex !== null) {
             if ($room['ownerId'] !== $playerId || $botIndex < 0 || $botIndex >= (int)($room['botCount'] ?? 0)) throw new DomainException('Somente o criador pode escolher a equipe dos bots.');
-            $state['rooms'][$room['id']]['botTeams'][$botIndex] = $team;
+        $botTeams = array_values($room['botTeams'] ?? []);
+        while (count($botTeams) < (int)$room['botCount']) $botTeams[] = ((count($room['humanMembers']) + count($botTeams)) % 2);
+        $botTeams[$botIndex] = $team;
+        $state['rooms'][$room['id']]['botTeams'] = $botTeams;
             return;
         }
         $memberId = $memberId !== '' ? $memberId : $playerId;
@@ -100,7 +106,7 @@ final class LobbyService
         foreach ($room['humanMembers'] as $member) if ($member['id'] === $memberId) $found = true;
         if (!$found) throw new DomainException('Jogador não está nesta sala.');
         $teamSize = count(array_filter($room['humanMembers'], static fn(array $member): bool => $member['id'] !== $memberId && (int)($member['team'] ?? 0) === $team));
-        if ($teamSize >= 2) throw new DomainException('Cada equipe pode ter no máximo dois jogadores.');
+        if ($room['ownerId'] !== $playerId && $teamSize >= 2) throw new DomainException('Cada equipe pode ter no máximo dois jogadores.');
         foreach ($state['rooms'][$room['id']]['humanMembers'] as &$member) if ($member['id'] === $memberId) $member['team'] = $team;
         unset($member);
     }
@@ -111,6 +117,9 @@ final class LobbyService
         if (!$room || $room['status'] !== 'waiting' || !($room['isPublic'] ?? false) || $room['ownerId'] !== $playerId) throw new DomainException('Somente o criador pode ajustar os bots.');
         if ($count < 0 || $count > 4 - count($room['humanMembers'])) throw new DomainException('Quantidade de bots inválida.');
         $state['rooms'][$room['id']]['botCount'] = $count;
+        $teams = array_values($room['botTeams'] ?? []);
+        while (count($teams) < $count) $teams[] = ((count($room['humanMembers']) + count($teams)) % 2);
+        $state['rooms'][$room['id']]['botTeams'] = array_slice($teams, 0, $count);
     }
 
     public static function joinOpenRoom(array &$state, string $playerId, string $roomId): void
@@ -247,7 +256,13 @@ final class LobbyService
         $room = self::activeRoom($state, $playerId);
         if (!$room || $room['status'] !== 'waiting' || !self::isMember($room, $playerId)) throw new DomainException('Você não tem uma sala aguardando início.');
         if (($room['isPublic'] ?? false) && $room['ownerId'] !== $playerId) throw new DomainException('Somente quem criou a sala pode iniciar a partida.');
-        if (count($room['humanMembers']) < 2) throw new DomainException('São necessários pelo menos dois jogadores.');
+        if (count($room['humanMembers']) < 1) throw new DomainException('É necessário pelo menos um jogador para iniciar.');
+        $room['botCount'] = 4 - count($room['humanMembers']);
+        $botTeams = array_values($room['botTeams'] ?? []);
+        while (count($botTeams) < $room['botCount']) $botTeams[] = ((count($room['humanMembers']) + count($botTeams)) % 2);
+        $room['botTeams'] = array_slice($botTeams, 0, $room['botCount']);
+        $state['rooms'][$room['id']]['botCount'] = $room['botCount'];
+        $state['rooms'][$room['id']]['botTeams'] = $room['botTeams'];
         GameService::begin($state['rooms'][$room['id']]);
         foreach ($room['humanMembers'] as $member) $state['players'][$member['id']]['screen'] = 'game';
         foreach ($state['invites'] as &$invite) {
@@ -312,6 +327,10 @@ final class LobbyService
         $state['rooms'][$roomId]['endReason'] = $room['ownerId'] === $playerId ? 'creator_left' : 'player_left';
         $state['rooms'][$roomId]['endedBy'] = $state['players'][$playerId]['name'] ?? 'Jogador';
         $state['rooms'][$roomId]['finishedAt'] = time();
+        $activeRound = $state['rooms'][$roomId]['round'] ?? null;
+        if ($activeRound) {
+            $state['rooms'][$roomId]['replayRounds'][$activeRound['number']] = ['number' => $activeRound['number'], 'events' => $activeRound['events'] ?? []];
+        }
         $state['rooms'][$roomId]['closedFor'] ??= [];
         $state['rooms'][$roomId]['closedFor'][] = $playerId;
         unset($state['rooms'][$roomId]['botTurnSeat'], $state['rooms'][$roomId]['botTurnAt']);
@@ -599,7 +618,9 @@ final class LobbyService
             $public['canStartWithBots'] = count($room['humanMembers']) >= 2 && (int)($room['botCount'] ?? (4 - count($room['humanMembers']))) === 4 - count($room['humanMembers']);
             $public['openSeats'] = max(0, (int)$room['targetHumans'] - count($room['humanMembers']));
             $public['botCount'] = (int)($room['botCount'] ?? 4 - count($room['humanMembers']));
-            $public['botTeams'] = array_values($room['botTeams'] ?? []);
+            $botTeams = array_values($room['botTeams'] ?? []);
+            for ($index = count($botTeams); $index < $public['botCount']; $index++) $botTeams[] = ((count($room['humanMembers']) + $index) % 2);
+            $public['botTeams'] = array_slice($botTeams, 0, $public['botCount']);
             $public['myTeam'] = (int)($room['humanMembers'][$meSeat]['team'] ?? ($meSeat % 2));
             return $public;
         }

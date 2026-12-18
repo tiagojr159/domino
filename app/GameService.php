@@ -64,6 +64,7 @@ final class GameService
     public static function advance(array &$room, array &$state): void
     {
         if ($room['status'] === 'intermission' && ($room['nextRoundAt'] ?? PHP_INT_MAX) <= time()) {
+            $room['replayRounds'][$room['round']['number']] = ['number' => $room['round']['number'], 'events' => $room['round']['events']];
             $previousResult = $room['round']['roundResult'] ?? null;
             $winnerSeat = isset($previousResult['winnerSeat']) ? (int)$previousResult['winnerSeat'] : null;
             $doubleTwelve = !empty($room['pendingDoubleTwelve']);
@@ -82,6 +83,7 @@ final class GameService
         if ($seat === null || (float)$room['botTurnAt'] > microtime(true)) return;
 
         unset($room['botTurnSeat'], $room['botTurnAt']);
+        $room['round']['players'] = $room['players'];
         $round = $room['round'];
         $choice = BotAI::choose([
             'seat' => $seat,
@@ -117,6 +119,7 @@ final class GameService
 
     public static function humanPlay(array &$room, int $seat, string $tileKey, string $side, array &$state): void
     {
+        $room['round']['players'] = $room['players'];
         $result = DominoGame::play($room['round'], $seat, $tileKey, $side);
         if (array_key_exists('winnerTeam', $result)) self::roundFinished($room, $result, $state);
         self::advance($room, $state);
@@ -124,6 +127,7 @@ final class GameService
 
     public static function humanPass(array &$room, int $seat, array &$state): void
     {
+        $room['round']['players'] = $room['players'];
         $result = DominoGame::pass($room['round'], $seat);
         if ($result !== null) self::roundFinished($room, $result, $state);
         self::advance($room, $state);
@@ -147,6 +151,7 @@ final class GameService
             $room['score'][$result['winnerTeam']] += $result['points'];
         }
         $room['round']['roundResult'] = $result;
+        $room['replayRounds'][$room['round']['number']] = ['number' => $room['round']['number'], 'events' => $room['round']['events']];
         $room['roundEndedAt'] = microtime(true);
         if ($room['score'][0] >= $room['targetScore'] || $room['score'][1] >= $room['targetScore']) {
             if ($room['score'][0] === $room['score'][1]) {

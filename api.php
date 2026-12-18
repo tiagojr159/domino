@@ -25,6 +25,15 @@ try {
     $database = domino_database();
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $action = $_GET['action'] ?? '';
+        if ($action === 'shared_replay') {
+            $token = $_GET['token'] ?? '';
+            $roundNumber = filter_var($_GET['round'] ?? null, FILTER_VALIDATE_INT);
+            if (!is_string($token) || !preg_match('/^[a-f0-9]{48}$/', $token) || !$roundNumber || $roundNumber < 1) domino_http_error(400, 'Link de reprise inv?lido.');
+            $history = $database->read(static fn(array $state): ?array => $state['shared_replays'][$token] ?? null);
+            if (!$history || (int)$history['round'] !== $roundNumber) domino_http_error(404, 'Essa reprise n?o est? dispon?vel.');
+            echo json_encode(['ok' => true, 'replay' => $history['replay']], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            exit;
+        }
         if ($action !== 'bootstrap') domino_http_error(404, 'Ação não encontrada.');
         $playerId = domino_player_id();
         $data = null;
@@ -77,6 +86,33 @@ try {
     $result = $database->transaction(function (array &$state) use ($action, $payload, $playerId): array {
         if (!isset($state['players'][$playerId])) throw new DomainException('Sessão não encontrada. Entre novamente com seu nome.');
         switch ($action) {
+            case 'share_replay':
+                $id = $payload['roomId'] ?? '';
+                $roundNumber = domino_integer($payload['round'] ?? 0);
+                if (!is_string($id) || $roundNumber < 1) throw new DomainException('Rodada inv?lida.');
+                $history = $state['match_history'][$id] ?? null;
+                if (!$history) foreach ($state['results'] as $item) if (($item['id'] ?? '') === $id) { $history = ['id' => $id, 'players' => $item['replayPlayers'] ?? [], 'rounds' => $item['replayRounds'] ?? []]; break; }
+                if (!$history) throw new DomainException('Hist?rico da partida n?o encontrado.');
+                $selectedRound = null;
+                foreach ($history['rounds'] as $item) if ((int)($item['number'] ?? 0) === $roundNumber) { $selectedRound = $item; break; }
+                if (!$selectedRound) throw new DomainException('Rodada n?o encontrada.');
+                $token = bin2hex(random_bytes(24));
+                $state['shared_replays'][$token] = ['round' => $roundNumber, 'replay' => ['id' => $id, 'players' => $history['players'], 'rounds' => [$selectedRound]]];
+                return ['token' => $token, 'round' => $roundNumber];
+            case 'replay':
+                $id = $payload['roomId'] ?? '';
+                if (!is_string($id)) throw new DomainException('Partida inválida.');
+                $history = $state['match_history'][$id] ?? null;
+                if (!$history) {
+                    foreach ($state['results'] as $item) {
+                        if (($item['id'] ?? '') === $id && !empty($item['replayRounds'])) {
+                            $history = ['id' => $id, 'players' => $item['replayPlayers'] ?? [], 'rounds' => $item['replayRounds']];
+                            break;
+                        }
+                    }
+                }
+                if (!$history || empty($history['rounds'])) throw new DomainException('Esta partida antiga não possui jogadas gravadas.');
+                return $history;
             case 'state':
                 return LobbyService::currentState($state, $playerId, max(0, domino_integer($payload['voiceCursor'] ?? 0)));
             case 'open_lobby':

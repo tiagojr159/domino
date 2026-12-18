@@ -62,6 +62,7 @@ final class DominoGame
 
         return [
             'number' => $roundNumber,
+            'players' => $players,
             'doubleTwelve' => $doubleTwelve,
             'hands' => $hands,
             'dorme' => array_slice($tiles, 24),
@@ -129,7 +130,7 @@ final class DominoGame
         else $round['board'][] = $boardEntry;
         $playEvent = [
             'type' => 'play', 'seat' => $seat, 'tile' => $tile,
-            'side' => $side, 'at' => time(),
+            'side' => $side, 'at' => time(), 'player' => $round['players'][$seat] ?? null,
         ];
         if ($strategy !== null && $strategy !== '') $playEvent['strategy'] = $strategy;
         $round['events'][] = $playEvent;
@@ -165,7 +166,7 @@ final class DominoGame
             }
             throw new DomainException('Não é possível passar neste momento.');
         }
-        $round['events'][] = ['type' => 'pass', 'seat' => $seat, 'at' => time()];
+        $round['events'][] = ['type' => 'pass', 'seat' => $seat, 'at' => time(), 'player' => $round['players'][$seat] ?? null];
         $round['passHistory'][] = [
             'seat' => $seat,
             'left' => $round['leftEnd'],

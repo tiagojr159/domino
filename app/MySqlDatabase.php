@@ -70,6 +70,8 @@ final class MySqlDatabase
         foreach ($schema as $table => $key) {
             $this->pdo->exec("CREATE TABLE IF NOT EXISTS domino_{$table} ({$key}, payload JSON NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
         }
+        $this->pdo->exec("CREATE TABLE IF NOT EXISTS domino_shared_replays (token CHAR(48) NOT NULL PRIMARY KEY, payload JSON NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+        $this->pdo->exec("CREATE TABLE IF NOT EXISTS domino_match_history (id VARCHAR(128) NOT NULL PRIMARY KEY, payload JSON NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
         $this->pdo->exec("CREATE TABLE IF NOT EXISTS domino_metadata (name VARCHAR(64) NOT NULL PRIMARY KEY, value VARCHAR(255) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
         $this->pdo->exec("INSERT IGNORE INTO domino_metadata (name, value) VALUES ('schema_version', '1')");
     }
@@ -86,11 +88,30 @@ final class MySqlDatabase
                 else $state[$collection][$row['id']] = $payload;
             }
         }
+        $state['match_history'] = [];
+        $state['shared_replays'] = [];
+        foreach ($this->pdo->query('SELECT id, payload FROM domino_match_history') as $row) {
+            $state['match_history'][$row['id']] = json_decode($row['payload'], true, 512, JSON_THROW_ON_ERROR);
+        }
+        foreach ($this->pdo->query('SELECT token, payload FROM domino_shared_replays') as $row) {
+            $state['shared_replays'][$row['token']] = json_decode($row['payload'], true, 512, JSON_THROW_ON_ERROR);
+        }
         return $state;
     }
 
     private function save(array $state): void
     {
+        $shared = $this->pdo->prepare('INSERT INTO domino_shared_replays (token, payload) VALUES (:token, :payload) ON DUPLICATE KEY UPDATE payload = VALUES(payload)');
+        foreach (($state['shared_replays'] ?? []) as $token => $payload) $shared->execute([':token' => $token, ':payload' => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)]);
+        $history = $this->pdo->prepare('INSERT INTO domino_match_history (id, payload) VALUES (:id, :payload) ON DUPLICATE KEY UPDATE payload = VALUES(payload)');
+        foreach (($state['rooms'] ?? []) as $room) {
+            if (empty($room['round']) || empty($room['players'])) continue;
+            $rounds = $room['replayRounds'] ?? [];
+            $rounds[$room['round']['number']] = ['number' => $room['round']['number'], 'events' => $room['round']['events'] ?? []];
+            ksort($rounds);
+            $record = ['id' => $room['id'], 'players' => $room['players'], 'rounds' => array_values($rounds)];
+            $history->execute([':id' => $room['id'], ':payload' => json_encode($record, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)]);
+        }
         foreach (self::COLLECTIONS as $collection) {
             $this->pdo->exec("DELETE FROM domino_{$collection}");
             $statement = $this->pdo->prepare("INSERT INTO domino_{$collection} (id, payload) VALUES (:id, :payload)");

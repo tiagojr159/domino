@@ -8,6 +8,13 @@
   const soundButton = document.getElementById('sound-toggle');
   let csrf = '';
   let current = null;
+  let replay = null;
+  let replayTimer = null;
+  let resultImage = null;
+  let resultImageRoom = '';
+  let resultImageUrl = '';
+  let introRoomId = '';
+  let introTimer = null;
   let lastRender = '';
   let lastRenderedScreen = '';
   let selectedTile = null;
@@ -184,8 +191,9 @@
     const options = payload === null
       ? { method: 'GET', cache: 'no-store' }
       : { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, body: JSON.stringify({ action, ...payload }) };
-    const url = payload === null ? `api.php?action=${encodeURIComponent(action)}` : 'api.php';
-    const response = await fetch(url, options);
+    const url = payload === null ? `api.php?action=${encodeURIComponent(action)}` : action === 'shared_replay' ? `api.php?action=shared_replay&${new URLSearchParams(payload)}` : 'api.php';
+    const method = action === 'shared_replay' ? { method: 'GET', cache: 'no-store' } : options;
+    const response = await fetch(url, method);
     let data;
     try { data = await response.json(); }
     catch (_) { throw new Error('O servidor respondeu em um formato inesperado.'); }
@@ -386,6 +394,8 @@
   function saveState(next, force = false) {
     if (!next) return;
     const before = current;
+    const roomJustStarted = next.room?.status === 'playing' && before?.room?.id === next.room.id && before.room.status === 'waiting' && introRoomId !== next.room.id;
+    if (roomJustStarted) { introRoomId = next.room.id; introTimer = Date.now() + 2000; if (soundOn) { dominoShuffleAudio.currentTime = 0; dominoShuffleAudio.play().catch(() => {}); window.setTimeout(() => { dominoShuffleAudio.pause(); dominoShuffleAudio.currentTime = 0; }, 2000); } }
     const creatorEnded = next.room?.endReason === 'creator_left' && next.room.status === 'finished'
       && before?.room?.id === next.room.id && before.room.status !== 'finished';
     const wasMyTurn = before?.room?.status === 'playing' && before.room.currentSeat === before.room.mySeat;
@@ -689,7 +699,7 @@
       boardScrollLeft = previousBoard.scrollLeft;
       boardScrollTop = previousBoard.scrollTop;
     }
-    const screenName = settingsOpen ? 'settings' : next?.player ? (next.screen || 'home') : 'home';
+    const screenName = replay ? 'replay' : settingsOpen ? 'settings' : next?.player ? (next.screen || 'home') : 'home';
     const entering = screenName !== lastRenderedScreen;
     lastRenderedScreen = screenName;
     app.classList.toggle('screen-enter', entering);
@@ -697,7 +707,8 @@
     const focusKey = focused?.getAttribute('data-preserve') || null;
     const focusValue = focused?.value;
     const selection = focused && typeof focused.selectionStart === 'number' ? focused.selectionStart : null;
-    if (settingsOpen) app.innerHTML = renderSettings();
+    if (replay) app.innerHTML = renderReplay();
+    else if (settingsOpen) app.innerHTML = renderSettings();
     else if (!next?.player) app.innerHTML = renderHome(next);
     else if (next.screen === 'home') app.innerHTML = renderHome(next);
     else if (next.screen === 'lobby') app.innerHTML = renderLobby(next);
@@ -706,7 +717,10 @@
     const floatingInvite = next?.incomingInvites?.[0];
     if (floatingInvite) app.insertAdjacentHTML('beforeend', `<aside class="floating-invite" role="dialog" aria-live="polite"><span class="eyebrow">Convite para jogar</span><strong>${esc(floatingInvite.fromName)} convidou você</strong><small>Sala para ${floatingInvite.targetHumans} jogadores</small><div class="floating-invite-actions"><button class="button button-primary button-small" data-action="answer" data-id="${esc(floatingInvite.id)}" data-accept="1">Aceitar e entrar</button><button class="button button-secondary button-small" data-action="answer" data-id="${esc(floatingInvite.id)}" data-accept="0">Agora não</button></div></aside>`);
     if (next?.room?.endReason === 'creator_left' && next.room.status === 'finished') app.insertAdjacentHTML('beforeend', `<aside class="floating-invite creator-ended-balloon" role="status" aria-live="assertive"><span class="eyebrow">Partida encerrada</span><strong>O líder ${esc(next.room.endedBy || 'da partida')} encerrou a partida.</strong><small>Voltando ao início em 5 segundos…</small></aside>`);
-    if (next?.room) {
+    if (introTimer && Date.now() < introTimer) app.insertAdjacentHTML('beforeend', `<div class="room-intro-overlay" role="status"><img src="images/Domin%C3%B3%20no%20clube%20secreto.png" alt="Clube secreto de domin?"><span>A partida vai come?ar</span></div>`);
+    else if (introTimer) introTimer = null;
+    if (!replay && next?.room?.status === 'finished' && !next.room.endReason) { app.insertAdjacentHTML('beforeend', resultOverlay(next.room)); displayResultImage(next.room); }
+    if (!replay && next?.room) {
       applyBatidaHighlight(next.room);
       renderVoiceControl(next.room);
       applyTeamIndicators(next.room);
@@ -726,6 +740,7 @@
     const stats = state?.player?.stats || {};
     const openRooms = state?.openRooms || [];
     const publicRooms = state?.publicRooms || [];
+    const recentResults = state?.recentResults || [];
     return `<section class="screen home-screen"><div class="home-layout">
       <div class="home-copy">
         <div class="eyebrow">A mesa está posta</div>
@@ -751,6 +766,7 @@
     </div>
     ${openRooms.length ? `<section class="panel online-room-panel" aria-label="Mesas com jogadores online"><div class="online-room-heading"><div><div class="eyebrow">Jogue com a comunidade</div><h2 class="panel-heading">Mesas com jogadores online</h2><p class="panel-description">Entre em uma partida em andamento e jogue junto.</p></div><span class="online-count">● ${openRooms.length} ${openRooms.length === 1 ? 'mesa aberta' : 'mesas abertas'}</span></div><div class="open-room-list">${openRooms.map(room => `<article class="open-room-card"><div class="open-room-info"><strong>● ${room.onlinePlayers.map(player => esc(player)).join(' · ')} ${room.onlinePlayers.length === 1 ? 'está online' : 'estão online'}</strong><small>Rodada ${room.roundNumber} · ${room.score[0]} × ${room.score[1]} · ${room.openSeats} ${room.openSeats === 1 ? 'vaga para jogador' : 'vagas para jogadores'}</small></div><button class="button button-primary button-small" data-action="join-room" data-id="${esc(room.id)}">Jogar junto</button></article>`).join('')}</div></section>` : ''}
     <section class="panel online-room-panel" id="public-rooms" aria-label="Salas aguardando jogadores"><div class="online-room-heading"><div><div class="eyebrow">Partidas para começar</div><h2 class="panel-heading">Salas abertas</h2><p class="panel-description">Entre em uma sala. Até quatro pessoas podem jogar, com bots para completar a mesa.</p></div><span class="online-count">● ${publicRooms.length} ${publicRooms.length === 1 ? 'sala aberta' : 'salas abertas'}</span></div><div class="open-room-list">${publicRooms.length ? publicRooms.map(room => `<article class="open-room-card"><div class="open-room-info"><strong>${room.players.map(player => esc(player)).join(' · ')}</strong><small>${room.playerCount}/${room.targetHumans} jogadores · ${room.openSeats} ${room.openSeats === 1 ? 'vaga' : 'vagas'} · ${room.targetScore} pontos</small></div><button class="button button-primary button-small" data-action="join-public-room" data-id="${esc(room.id)}">Entrar na sala</button></article>`).join('') : '<div class="empty-state">Nenhuma sala aberta agora.</div>'}</div></section>
+    <section class="panel home-history-panel"><div class="online-room-heading"><div><div class="eyebrow">Suas partidas</div><h2 class="panel-heading">?ltimas partidas</h2><p class="panel-description">Escolha uma partida para assistir ? reprise.</p></div></div><div class="recent-list">${renderRecent(recentResults)}</div></section>
     </section>`;
   }
   function renderSettings() {
@@ -777,7 +793,7 @@
         <div class="inline-settings"><div><label class="field-label" for="human-count">Jogadores humanos</label><select class="select-input" id="human-count" data-preserve="humans">${[2, 3, 4].map(n => `<option value="${n}" ${n === target ? 'selected' : ''}>${n} jogadores</option>`).join('')}</select></div><div><label class="field-label" for="lobby-score">Pontos para vencer</label><select class="select-input" id="lobby-score" data-preserve="lobby-score">${[1, 2, 3, 4, 6, 8, 10, 12, 15, 20, 25, 30].map(n => `<option value="${n}" ${n === score ? 'selected' : ''}>${n} pontos</option>`).join('')}</select></div></div>
         <div class="player-list">${available.length ? available.map(player => `<div class="player-row"><div class="player-identity"><span class="avatar">${initials(player.name)}</span><div><div class="player-name">${esc(player.name)}</div><div class="player-meta">${player.stats?.wins || 0} vitórias · ${player.stats?.matches || 0} partidas</div></div></div><button class="button button-secondary button-small" data-action="invite" data-id="${esc(player.id)}">Convidar</button></div>`).join('') : `<div class="empty-state">Ninguém disponível por enquanto.<br>Deixe esta tela aberta e convide alguém quando aparecer.</div>`}</div>
         <section class="open-rooms"><div class="open-rooms-heading"><h3>Partidas abertas</h3><span>${openRooms.length} ${openRooms.length === 1 ? 'partida' : 'partidas'}</span></div><div class="open-room-list">${openRooms.length ? openRooms.map(room => `<article class="open-room-card"><div class="open-room-info"><strong>${room.players.map(name => esc(name)).join(' · ')}</strong><small>Rodada ${room.roundNumber} · ${room.score[0]} × ${room.score[1]} · ${room.openSeats} ${room.openSeats === 1 ? 'vaga' : 'vagas'} de bot</small></div><button class="button button-primary button-small" data-action="join-room" data-id="${esc(room.id)}">Entrar</button></article>`).join('') : '<div class="empty-state">Nenhuma partida com vaga de bot no momento.</div>'}</div></section>
-      </section><aside class="lobby-side"><section class="panel side-panel"><div class="section-label">Seu desempenho</div>${renderRanking(state.ranking, state.player.id)}</section><section class="panel side-panel"><div class="section-label">Últimas partidas</div>${renderRecent(state.recentResults)}</section>${outgoing.length ? `<section class="panel side-panel"><div class="section-label">Convites enviados</div>${outgoing.map(item => `<div class="outgoing-note">Aguardando <strong>${esc(item.toName)}</strong>…</div>`).join('')}</section>` : ''}</aside></div>
+      </section><aside class="lobby-side"><section class="panel side-panel"><div class="section-label">Seu desempenho</div>${renderRanking(state.ranking, state.player.id)}</section><section class="panel side-panel"><div class="section-label">Últimas partidas</div><div class="recent-list">${renderRecent(state.recentResults)}</div></section>${outgoing.length ? `<section class="panel side-panel"><div class="section-label">Convites enviados</div>${outgoing.map(item => `<div class="outgoing-note">Aguardando <strong>${esc(item.toName)}</strong>…</div>`).join('')}</section>` : ''}</aside></div>
     </section>`;
   }
   function renderRanking(ranking, ownId) {
@@ -786,7 +802,46 @@
   }
   function renderRecent(results) {
     if (!results?.length) return '<div class="empty-state">Ainda não há resultados registrados.</div>';
-    return results.slice(0, 5).map(result => `<div class="recent-row"><strong>${result.winnerTeam === null ? 'Empate' : `Equipe ${result.winnerTeam === 0 ? 'A' : 'B'} venceu`}</strong> · ${result.score?.[0] ?? 0} × ${result.score?.[1] ?? 0}<br>${new Date((result.endedAt || 0) * 1000).toLocaleDateString('pt-BR')}</div>`).join('');
+    return results.map(result => `<button type="button" class="recent-row recent-replay" data-action="open-replay" data-id="${esc(result.id || '')}"><strong>${result.winnerTeam === null ? 'Empate' : `Equipe ${result.winnerTeam === 0 ? 'A' : 'B'} venceu`}</strong> · ${result.score?.[0] ?? 0} × ${result.score?.[1] ?? 0}<br>${new Date((result.endedAt || 0) * 1000).toLocaleDateString('pt-BR')} <span>· Ver reprise ›</span></button>`).join('');
+  }
+  function renderReplay() {
+    const round = replay.rounds[replay.roundIndex];
+    const events = (round?.events || []).slice(0, replay.eventIndex);
+    const board = [];
+    let left = null, right = null, anchor = '';
+    const players = [...replay.players];
+    for (const event of events) {
+      if (event.player) players[event.seat] = event.player;
+      if (event.type !== 'play' || !event.tile) continue;
+      const tile = event.tile;
+      let oriented;
+      if (!board.length) { oriented = [tile.a, tile.b]; left = tile.a; right = tile.b; anchor = tile.key; }
+      else if (event.side === 'left') { oriented = tile.a === left ? [tile.b, tile.a] : [tile.a, tile.b]; left = oriented[0]; }
+      else { oriented = tile.a === right ? [tile.a, tile.b] : [tile.b, tile.a]; right = oriented[1]; }
+      const entry = { tile, oriented, name: event.player?.name || players[event.seat]?.name || 'Jogador' };
+      if (board.length && event.side === 'left') board.unshift(entry); else board.push(entry);
+    }
+    const last = [...events].reverse().find(event => event.type === 'play' || event.type === 'pass') || null;
+    const seats = players.map((player, seat) => ({ ...player, seat, team: player.team ?? seat % 2, isYou: false, isTurn: !!last && last.seat === seat, isThinking: !!last && last.seat === seat, passed: !!last && last.seat === seat && last.type === 'pass', handCount: 0 }));
+    const room = { mySeat: 0, status: 'replay', seats };
+    const name = last?.player?.name || players[last?.seat]?.name || 'Jogador';
+    const description = !last ? 'Aguardando a primeira jogada.' : last.type === 'pass' ? `${esc(name)} passou a vez.` : `${esc(name)} jogou ${last.tile.a}|${last.tile.b} à ${last.side === 'left' ? 'esquerda' : 'direita'}.`;
+    return `<div class="game-layout"><section class="screen game-screen"><div class="replay-heading"><div><span class="eyebrow">Reprise da partida</span><h2 class="display-title">Rodada ${round?.number || 1}</h2></div><button class="button button-secondary" data-action="close-replay">Voltar ao histórico</button></div><nav class="replay-rounds" aria-label="Selecionar rodada">${replay.rounds.map((item, index) => `<button type="button" class="button button-small ${index === replay.roundIndex ? 'button-primary' : 'button-secondary'}" data-action="replay-round" data-round-index="${index}">${item.number || index + 1}</button>`).join('')}</nav><button type="button" class="button button-secondary button-small" data-action="share-round" data-round="${round?.number || 1}">Compartilhar esta rodada</button><div class="game-table" aria-label="Reprise da mesa de dominó">${seats.map(seat => seatMarkup(seat, room)).join('')}<div class="table-seat center"><div class="board-zone"><div class="board-pieces" data-round="replay:${esc(replay.id)}:${round?.number}">${board.length ? board.map((entry, index) => boardTile(entry, index, entry.tile.key === last?.tile?.key, 0, board.length, entry.tile.key === anchor)).join('') : '<div class="board-empty">A reprise vai começar.</div>'}</div><div class="board-values"><span>↑ ${left ?? '—'}</span><span>${right ?? '—'} ↓</span></div></div></div></div><div class="game-bottom"><div class="event-strip" aria-live="polite">${description}</div><button class="button button-secondary button-small" data-action="restart-replay">Recomeçar</button></div><p class="replay-progress">${replay.done ? 'Reprise concluída' : 'Uma jogada por segundo'} · Rodada ${replay.roundIndex + 1} de ${replay.rounds.length}</p></section></div>`;
+  }
+  function advanceReplay() {
+    if (!replay) return;
+    const events = replay.rounds[replay.roundIndex]?.events || [];
+    const nextAction = events.findIndex((item, index) => index >= replay.eventIndex && (item.type === 'play' || item.type === 'pass'));
+    if (nextAction >= 0) replay.eventIndex = nextAction + 1;
+    else if (replay.roundIndex + 1 < replay.rounds.length) { replay.roundIndex++; replay.eventIndex = 0; }
+    else { replay.done = true; clearInterval(replayTimer); replayTimer = null; }
+    render(current);
+  }
+  function startReplay() {
+    clearInterval(replayTimer);
+    replay.roundIndex = 0; replay.eventIndex = 0; replay.done = false;
+    render(current);
+    replayTimer = setInterval(advanceReplay, 1000);
   }
   function teamChoiceButtons(team, target = '') {
     return `<div class="team-choice"><button class="team-choice-a ${team === 0 ? 'selected' : ''}" data-action="team-choice" data-team="0" ${target}>A</button><button class="team-choice-b ${team === 1 ? 'selected' : ''}" data-action="team-choice" data-team="1" ${target}>B</button></div>`;
@@ -816,7 +871,7 @@
       ${hasHumanSeats ? `<div class="section-label">Convidar para esta sala</div><div class="player-list">${available.length ? available.map(player => `<div class="player-row"><div class="player-identity"><span class="avatar">${initials(player.name)}</span><div><div class="player-name">${esc(player.name)}</div><div class="player-meta">${player.stats?.wins || 0} vitórias</div></div></div><button class="button button-secondary button-small" data-action="invite" data-id="${esc(player.id)}">Convidar</button></div>`).join('') : '<div class="empty-state">Nenhum outro jogador online agora.</div>'}</div>` : ''}
       ${state.incomingInvites?.length ? `<div class="section-label" style="margin-top:18px">Convites recebidos</div><div class="invite-list">${state.incomingInvites.map(inviteCard).join('')}</div>` : ''}
       <div class="bot-adjust"><span>Bots na partida: <strong>${room.botCount}</strong>${isCreator ? '' : ' · só o criador pode alterar'}</span><button class="button button-small" aria-label="Remover bot" data-action="bots-minus" ${!isCreator || room.botCount <= 0 ? 'disabled' : ''}>−</button><button class="button button-small" aria-label="Adicionar bot" data-action="bots-plus" ${!isCreator || !hasTableSeats ? 'disabled' : ''}>+</button></div>
-      <div class="waiting-actions"><span class="waiting-note">A sala vence com ${room.targetScore} pontos. ${room.openSeats} vaga(s) humana(s) disponível(is).</span><div class="waiting-action-buttons"><button class="button button-secondary" data-action="leave-room">Sair e voltar ao início</button>${isCreator ? `<button class="button button-primary" data-action="start-room" ${room.canStartWithBots ? '' : 'disabled'}>Iniciar partida</button>` : ''}</div></div></section>
+      <div class="waiting-actions"><span class="waiting-note">A sala vence com ${room.targetScore} pontos. ${room.openSeats} vaga(s) humana(s) disponível(is).</span><div class="waiting-action-buttons"><button class="button button-secondary" data-action="leave-room">Sair e voltar ao início</button>${isCreator ? '<button class="button button-primary" data-action="start-room">Iniciar partida</button>' : ''}</div></div></section>
     </section>`;
   }
   function seatMarkup(seat, room) {
@@ -829,12 +884,12 @@
     const highlightReveal = isRevealed && Number(room.revealUntil) * 1000 > Date.now();
     const revealedTiles = isRevealed ? `<div class="revealed-hand" role="group" aria-label="Pedras restantes de ${esc(seat.name)}">${revealedHand.map(tile => tileMarkup(tile.a, tile.b, `revealed-tile ${highlightReveal ? 'revealed-highlight' : ''}`)).join('')}</div>` : '';
     const teamLabel = `Equipe ${seat.team === 0 ? 'A' : 'B'}`;
-    const turnDetail = currentTurn && seat.turnDeadline
+    const turnDetail = seat.passed ? '<small>Passou a vez</small>' : currentTurn && seat.turnDeadline
       ? `<small class="bot-thinking"><span class="bot-countdown" data-deadline="${Number(seat.turnDeadline)}">${seat.type === 'bot' ? 5 : 30}</span>s</small>`
       : currentTurn
         ? '<small class="bot-thinking">0s</small>'
         : seat.isYou ? '' : `<small>${teamLabel}</small>`;
-    return `<div class="table-seat ${position} ${seat.isYou ? 'you-seat' : ''} ${seat.type === 'bot' && !seat.isYou ? 'bot-seat' : ''} ${seat.isThinking ? 'thinking' : ''} ${currentTurn ? 'current-turn' : ''} ${isRevealed ? 'revealed-seat' : ''}" data-seat="${seat.seat}" data-team="${seat.team}"><div class="seat-badge ${currentTurn ? 'current' : ''}"><span class="seat-label"><strong>${esc(seat.name)}${seat.isYou ? ' (você)' : ''}</strong>${turnDetail}</span></div>${revealedTiles}</div>`;
+    return `<div class="table-seat ${position} ${seat.isYou ? 'you-seat' : ''} ${seat.type === 'bot' && !seat.isYou ? 'bot-seat' : ''} ${seat.isThinking ? 'thinking' : ''} ${seat.passed ? 'replay-passed' : ''} ${currentTurn ? 'current-turn' : ''} ${isRevealed ? 'revealed-seat' : ''}" data-seat="${seat.seat}" data-team="${seat.team}"><div class="seat-badge ${currentTurn ? 'current' : ''}"><span class="seat-label"><strong>${esc(seat.name)}${seat.isYou ? ' (você)' : ''}</strong>${turnDetail}</span></div>${revealedTiles}</div>`;
   }
   function updateBotCountdowns() {
     const now = Date.now();
@@ -1060,6 +1115,37 @@
     if (event.type === 'pass') return `<strong>${esc(event.name)}</strong>${teamName} passou a vez.`;
     return `<strong>${esc(event.name)}</strong>${teamName} jogou ${event.tile.a}|${event.tile.b} à ${event.side === 'left' ? 'esquerda' : 'direita'}.`;
   }
+  async function createResultImage(room) {
+    const img = new Image();
+    img.src = 'images/Painel%20de%20resultados%20Domin%C3%B3%20em%20verde%20esmeralda.png';
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = 1200; canvas.height = 1200;
+    const ctx = canvas.getContext('2d');
+    const scale = Math.max(canvas.width / img.width, canvas.height / img.height);
+    const w = img.width * scale, h = img.height * scale;
+    ctx.drawImage(img, (1200 - w) / 2, (1200 - h) / 2, w, h);
+    ctx.fillStyle = 'rgba(3, 24, 19, .88)'; ctx.fillRect(60, 650, 1080, 490);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#e8cf8b'; ctx.font = 'bold 42px sans-serif';
+    ctx.fillText(room.winnerTeam === null ? 'EMPATE' : 'EQUIPE VENCEDORA', 600, 730, 950);
+    const winners = room.seats.filter(seat => room.winnerTeam === null || seat.team === room.winnerTeam).map(seat => seat.name).join('  ?  ');
+    const losers = room.seats.filter(seat => room.winnerTeam !== null && seat.team !== room.winnerTeam).map(seat => seat.name).join('  ?  ');
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 56px sans-serif'; ctx.fillText(winners, 600, 820, 980);
+    ctx.fillStyle = '#e8cf8b'; ctx.font = 'bold 65px sans-serif'; ctx.fillText(`${room.score[0]} ? ${room.score[1]}`, 600, 920);
+    if (losers) { ctx.fillStyle = '#d0dad2'; ctx.font = '28px sans-serif'; ctx.fillText(`Equipe advers?ria: ${losers}`, 600, 1020, 980); }
+    return new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+  }
+  function resultOverlay(room) {
+    return `<div class="result-overlay" role="dialog" aria-modal="true" aria-label="Resultado da partida"><div class="result-dialog"><img class="result-preview" alt="Resultado da partida"><div class="result-actions"><button class="button button-primary" data-action="share-result">Compartilhar no WhatsApp</button><button class="button button-secondary" data-action="download-result">Baixar imagem</button><button class="button button-secondary" data-action="leave-room">Voltar ao lobby</button></div></div></div>`;
+  }
+  async function displayResultImage(room) {
+    const id = room.id;
+    try {
+      if (resultImageRoom !== id || !resultImage) { resultImage = await createResultImage(room); resultImageRoom = id; if (resultImageUrl) URL.revokeObjectURL(resultImageUrl); resultImageUrl = URL.createObjectURL(resultImage); }
+      const preview = app.querySelector('.result-preview');
+      if (preview && current?.room?.id === id) preview.src = resultImageUrl;
+    } catch (_) { showToast('N?o foi poss?vel criar a imagem do resultado.'); }
+  }
   function renderGame(state) {
     const room = state.room;
     const mySeat = room.mySeat;
@@ -1158,6 +1244,32 @@
     const button = event.target.closest('[data-action]');
     if (!button) return;
     const action = button.dataset.action;
+    if (action === 'open-replay') {
+      try {
+        const response = await request('replay', { roomId: button.dataset.id });
+        replay = response.state;
+        startReplay();
+      } catch (error) { showToast(error.message); }
+      return;
+    }
+    if (action === 'close-replay') { clearInterval(replayTimer); replayTimer = null; replay = null; lastRender = ''; return render(current); }
+    if (action === 'restart-replay') { startReplay(); return; }
+    if (action === 'download-result' || action === 'share-result') {
+      try {
+        const room = current.room;
+        const imageBlob = resultImageRoom === room.id && resultImage ? resultImage : await createResultImage(room);
+        const file = new File([imageBlob], 'resultado-domino.png', { type: 'image/png' });
+        if (action === 'download-result') { const link = document.createElement('a'); link.href = URL.createObjectURL(imageBlob); link.download = file.name; link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 10000); return; }
+        const response = await request('share_replay', { roomId: room.id, round: room.roundNumber || 1 });
+        const url = new URL(location.href); url.search = new URLSearchParams({ share: response.state.token, round: String(response.state.round) }).toString();
+        const text = `Resultado do Domin?: ${room.score[0]} x ${room.score[1]}. Assista ? reprise: ${url.href}`;
+        if (navigator.share && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text });
+        else { const link = document.createElement('a'); link.href = URL.createObjectURL(imageBlob); link.download = file.name; link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 10000); window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener'); showToast('Imagem baixada. Anexe-a na conversa do WhatsApp.'); }
+      } catch (error) { if (error.name !== 'AbortError') showToast(error.message || 'N?o foi poss?vel compartilhar.'); }
+      return;
+    }
+    if (action === 'share-round') { try { const res = await request('share_replay', { roomId: replay.id, round: Number(button.dataset.round) }); const url = new URL(location.href); url.search = new URLSearchParams({ share: res.state.token, round: String(res.state.round) }).toString(); await navigator.clipboard.writeText(url.href); showToast('Link da reprise copiado.'); } catch (error) { showToast(error.message || 'N?o foi poss?vel copiar o link.'); } return; }
+    if (action === 'replay-round') { clearInterval(replayTimer); replayTimer = null; replay.roundIndex = Number(button.dataset.roundIndex); replay.eventIndex = 0; replay.done = false; render(current); replayTimer = setInterval(advanceReplay, 1000); return; }
     if (action === 'settings') { settingsOpen = true; return render(current); }
     if (action === 'settings-back') { settingsOpen = false; return render(current); }
     if (action === 'solo' || action === 'create-room') return enterMode(action === 'solo' ? 'solo' : 'create-room');
@@ -1301,12 +1413,18 @@
       csrf = response.csrf;
       setConnection(true);
       saveState(response.state || { player: null, screen: 'home' }, true);
+      const sharedToken = new URLSearchParams(location.search).get('share');
+      const sharedRound = new URLSearchParams(location.search).get('round');
+      if (sharedToken && sharedRound) {
+        const sharedResponse = await request('shared_replay', { token: sharedToken, round: sharedRound });
+        replay = sharedResponse.replay; startReplay();
+      }
     } catch (error) {
       setConnection(false);
       showToast(error.message);
       app.innerHTML = renderHome(null);
     }
-    window.setInterval(sync, 1300);
+    window.setInterval(() => { sync(); if (introTimer && Date.now() >= introTimer) { introTimer = null; if (current) render(current); } }, 1300);
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
   start();

@@ -35,3 +35,13 @@ CREATE TABLE IF NOT EXISTS domino_metadata (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT IGNORE INTO domino_metadata (name, value) VALUES ('schema_version', '1');
+
+CREATE TABLE IF NOT EXISTS domino_match_history (
+  id VARCHAR(128) NOT NULL PRIMARY KEY,
+  payload JSON NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS domino_shared_replays (
+  token CHAR(48) NOT NULL PRIMARY KEY,
+  payload JSON NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

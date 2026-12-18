@@ -30,7 +30,11 @@ body {
   min-height: 100vh;
   margin: 0;
   color: var(--ink);
-  background: radial-gradient(ellipse at 50% -25%, #214739 0, transparent 56%), linear-gradient(145deg, #0b231e, #071714 70%);
+  background-image: linear-gradient(rgba(5, 22, 18, .72), rgba(5, 22, 18, .82)), url('../images/Clube%20de%20domin%C3%B3%20noir%20verde%20e%20dourado.png');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
   font-family: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif
 }
 
@@ -1369,8 +1373,11 @@ button {
   justify-content: center;
   gap: 2px;
   cursor: pointer;
-  color: #43534a;
-  opacity: .78;
+  color: #173a2d;
+  opacity: 1;
+  background: linear-gradient(145deg, #fff8df, #e9e2c5 72%, #d7d0b3);
+  border: 1px solid #fff6d2;
+  box-shadow: 0 4px 12px #0004, inset 0 1px 0 #fff;
   font-size: 16px;
   font-weight: 800;
   line-height: 1;
@@ -4428,6 +4435,19 @@ button {
   max-width: 100%
 }
 
+/* Revealed hands follow the seat orientation on every screen size. */
+.game-table.hands-revealed > .table-seat.top .revealed-hand,
+.game-table.hands-revealed > .table-seat.bottom .revealed-hand {
+  flex-direction: row;
+  flex-wrap: nowrap;
+}
+.game-table.hands-revealed > .table-seat.left .revealed-hand,
+.game-table.hands-revealed > .table-seat.right .revealed-hand {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
 .revealed-hand .revealed-tile {
   width: 64px;
   height: 40px;
@@ -4568,3 +4588,52 @@ button {
     grid-template-rows: minmax(36px, auto) minmax(190px, 1fr) minmax(36px, auto);
   }
 }
+
+.recent-replay { display: block; width: 100%; text-align: left; color: inherit; background: transparent; border: 0; border-bottom: 1px solid rgba(255,255,255,.08); cursor: pointer; font: inherit; }
+.recent-replay:hover, .recent-replay:focus-visible { background: rgba(255,255,255,.06); }
+.recent-replay span { color: #b9d8b5; }
+.replay-heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+.replay-progress { color: #b9c9bd; text-align: center; }
+
+.recent-list { max-height: 290px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #52776a #102b25; padding-right: 5px; }
+.recent-list::-webkit-scrollbar { width: 7px; }
+.recent-list::-webkit-scrollbar-track { background: #102b25; border-radius: 8px; }
+.recent-list::-webkit-scrollbar-thumb { background: #52776a; border-radius: 8px; }
+
+/* Reprise: evidencia quem fez a ?ltima a??o at? o pr?ximo lance. */
+.game-table .table-seat .seat-badge.current { background: #d8e99a; color: #10231a; border-color: #f0ffc5; box-shadow: 0 0 0 3px #d8e99a55, 0 0 24px #d8e99a99; }
+.game-table .table-seat .seat-badge.current .seat-label strong, .game-table .table-seat .seat-badge.current .seat-label small { color: #10231a; }
+
+/* Mant?m vis?vel e colorido o jogador da a??o atual durante a reprise, inclusive no celular. */
+.game-table>.table-seat[data-seat].thinking:not(.replay-passed) .seat-badge, .game-table>.table-seat.current-turn:not(.replay-passed) .seat-badge { display: flex !important; background: #d8e99a !important; color: #10231a !important; border-color: #f0ffc5 !important; box-shadow: 0 0 0 3px #d8e99a66, 0 0 22px #d8e99a99 !important; }
+.game-table>.table-seat[data-seat].thinking:not(.replay-passed) .seat-label strong, .game-table>.table-seat[data-seat].thinking:not(.replay-passed) .seat-label small, .game-table>.table-seat.current-turn:not(.replay-passed) .seat-label strong, .game-table>.table-seat.current-turn:not(.replay-passed) .seat-label small { color: #10231a !important; }
+
+.game-table .table-seat.replay-passed .seat-badge, .game-table>.table-seat.replay-passed .seat-badge { background: #d96868 !important; color: #fff4ef !important; border-color: #ffaaa0 !important; box-shadow: 0 0 0 3px #d9686866, 0 0 22px #d9686899 !important; }
+.game-table .table-seat.replay-passed .seat-label strong, .game-table .table-seat.replay-passed .seat-label small, .game-table>.table-seat.replay-passed .seat-label strong, .game-table>.table-seat.replay-passed .seat-label small { color: #fff4ef !important; }
+
+.game-table .table-seat.replay-passed .seat-badge, .game-table .table-seat.replay-passed .seat-badge.current { background: #c94f59 !important; color: #fff !important; border: 2px solid #ff9da1 !important; box-shadow: 0 0 0 4px #e65e6570, 0 0 28px #ff525299 !important; }
+.game-table .table-seat.replay-passed .seat-label strong, .game-table .table-seat.replay-passed .seat-label small { color: #fff !important; }
+
+@media (max-width:560px) { .game-table>.table-seat.replay-passed .seat-badge { display:flex!important; background:#c94f59!important; color:#fff!important; border:2px solid #ff9da1!important; box-shadow:0 0 0 4px #e65e6570,0 0 28px #ff525299!important; } .game-table>.table-seat.replay-passed .seat-label strong,.game-table>.table-seat.replay-passed .seat-label small { color:#fff!important; } }
+
+.home-history-panel { width: min(100%, 1030px); max-width: none; margin: 0 auto; padding: 20px 24px; border-radius: 18px; animation: fade-in .25s ease both; }
+.home-history-panel .recent-list { max-height: 290px; }
+
+@media(max-width:560px) { .home-history-panel { padding:16px; border-radius:16px; } }
+
+.recent-replay { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; column-gap:12px; row-gap:2px; }
+.recent-replay strong { grid-column:1 / -1; }
+.recent-replay .recent-date { grid-column:1; }
+.recent-replay .recent-watch { grid-column:2; grid-row:2; justify-self:end; color:#b9d8b5; white-space:nowrap; }
+
+.replay-rounds { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 14px; }
+.replay-rounds button { min-width:38px; }
+
+.room-intro-overlay { position:fixed; inset:0; z-index:1000; display:grid; place-items:center; gap:16px; align-content:center; background:rgba(3,15,12,.94); animation:fade-in .2s ease both; }
+.room-intro-overlay img { width:min(92vw, 1000px); height:min(72vh, 650px); object-fit:cover; border:2px solid #c99d52; border-radius:18px; box-shadow:0 20px 80px #0009; }
+.room-intro-overlay span { color:#f4d68f; font-size:clamp(18px,3vw,30px); font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+
+.result-overlay { position: fixed; inset: 0; z-index: 1100; background: #00130fdb; display: flex; justify-content: center; align-items: center; padding: 18px; }
+.result-dialog { width: min(520px, 100%); max-height: 95vh; overflow: auto; background: #102923; padding: 16px; border: 1px solid #d8bf76; border-radius: 18px; }
+.result-preview { display: block; width: 100%; max-height: 70vh; object-fit: contain; border-radius: 10px; }
+.result-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }
