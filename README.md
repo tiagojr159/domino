@@ -1,15 +1,31 @@
 # Dominó da Mesa
 
-Jogo de dominó em duplas com bots locais e salas multiplayer. A aplicação usa PHP, JavaScript, HTML e CSS, sem banco relacional, serviços externos ou dependências para instalar.
+Jogo de dominó em duplas com bots locais e salas multiplayer. A aplicação usa PHP, JavaScript, HTML, CSS e MySQL.
 
 ## Instalação
 
 1. Copie a pasta para a raiz pública do site, por exemplo `public_html/domino/` ou `C:\\xampp\\htdocs\\domino\\`.
-2. Use PHP 7.4 ou superior com as extensões padrão `json` e `session`, e Apache com suporte a `.htaccess`.
-3. Garanta que o PHP/Apache possa criar e gravar arquivos na pasta `storage/`. O jogo cria os arquivos JSON no primeiro acesso.
-4. Abra `https://seu-site/domino/` (ou `http://localhost/domino/`).
+2. Use PHP 7.4 ou superior com `pdo_mysql`, `json` e `session`, e Apache com suporte a `.htaccess`.
+3. Crie o banco e as tabelas executando `database/schema.sql` no MySQL (ou MariaDB).
+4. Configure `DB_HOST`, `DB_USER`, `DB_PASS` e `DB_NAME_DOMINO` no ambiente do PHP/Apache. Para XAMPP local, os padrões são `127.0.0.1`, `root`, senha vazia e `domino`.
+5. Abra `https://seu-site/domino/` (ou `http://localhost/domino/`).
 
-O armazenamento fica em `storage/`, protegido por `.htaccess`; não é necessário abrir ou editar os arquivos JSON. O `flock()` em um arquivo de trava serializa as atualizações, e cada arquivo é substituído de forma atômica. Em hospedagem Linux, a pasta e os dados são criados com permissões restritas quando o sistema permite.
+No XAMPP, defina as variáveis no bloco `<VirtualHost>` usado pelo Apache, em `C:\\xampp\\apache\\conf\\extra\\httpd-vhosts.conf`, e reinicie o Apache:
+
+```apache
+SetEnv DB_HOST "localhost"
+SetEnv DB_USER "root"
+SetEnv DB_PASS ""
+SetEnv DB_NAME_DOMINO "domino"
+```
+
+Troque `DB_USER` e `DB_PASS` pelas credenciais do MySQL. A aplicação lê esses valores com `getenv()` em `app/bootstrap.php`; os valores padrão servem apenas para a instalação local padrão do XAMPP.
+
+O estado persistente fica nas tabelas MySQL `domino_players`, `domino_invites`, `domino_rooms`, `domino_results` e `domino_ranking`. As gravações usam transações e um bloqueio MySQL para evitar que requisições simultâneas sobrescrevam alterações. Os campos `payload` são colunas JSON do MySQL que guardam o estado de cada registro.
+
+### Importar dados da versão JSON
+
+Se houver dados em `storage/*.json`, mantenha uma cópia de segurança e execute uma vez, pela linha de comando: `php scripts/migrate-json-to-mysql.php`. O importador recusa substituir um banco que já tenha registros; use `--force` somente se quiser substituir o conteúdo MySQL pelos dados antigos. Os arquivos antigos permanecem como cópia, mas a aplicação não os lê nem grava.
 
 Se a hospedagem desativar `.htaccess` ou não oferecer PHP 7.4+, ajuste a configuração do servidor antes de publicar. Não remova as regras de bloqueio de `app/` e `storage/`.
 
@@ -42,9 +58,10 @@ Convites pendentes expiram em três minutos. A lista de disponibilidade consider
 - `app/BotAI.php`: escolha de jogadas usando uma visão pública filtrada.
 - `app/GameService.php`: criação de salas, bots, avanço de rodadas e final da partida.
 - `app/LobbyService.php`: presença, convites, salas e respostas privadas por jogador.
-- `app/JsonDatabase.php`: leitura, trava e gravação atômica dos arquivos JSON.
+- `app/MySqlDatabase.php`: persistência transacional no MySQL.
+- `database/schema.sql`: banco e tabelas da aplicação.
+- `scripts/migrate-json-to-mysql.php`: importação dos dados da versão anterior.
 - `app/RankingService.php`: histórico e ranking persistentes.
 - `assets/app.js` e `assets/style.css`: interface, responsividade, animações e sons sintetizados no navegador.
-- `storage/`: dados privados criados automaticamente.
 
 O placar persistente conta partidas, vitórias, derrotas, empates e pontos conquistados pela equipe. O ranking ordena por vitórias, pontos e quantidade de partidas.

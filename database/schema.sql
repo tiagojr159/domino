@@ -1,0 +1,37 @@
+CREATE DATABASE IF NOT EXISTS domino
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+USE domino;
+
+CREATE TABLE IF NOT EXISTS domino_players (
+  id VARCHAR(128) NOT NULL PRIMARY KEY,
+  payload JSON NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS domino_invites (
+  id VARCHAR(128) NOT NULL PRIMARY KEY,
+  payload JSON NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS domino_rooms (
+  id VARCHAR(128) NOT NULL PRIMARY KEY,
+  payload JSON NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS domino_results (
+  id VARCHAR(128) NOT NULL PRIMARY KEY,
+  payload JSON NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS domino_ranking (
+  id VARCHAR(128) NOT NULL PRIMARY KEY,
+  payload JSON NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS domino_metadata (
+  name VARCHAR(64) NOT NULL PRIMARY KEY,
+  value VARCHAR(255) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO domino_metadata (name, value) VALUES ('schema_version', '1');

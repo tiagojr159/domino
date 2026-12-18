@@ -30,11 +30,18 @@ final class ScoringService
         $winner = $lowestHandTotals[0] === $lowestHandTotals[1]
             ? null
             : ($lowestHandTotals[0] < $lowestHandTotals[1] ? 0 : 1);
+        $winnerSeat = null;
+        if ($winner !== null) {
+            $teamSeats = $winner === 0 ? [0, 2] : [1, 3];
+            $winnerSeat = $playerTotals[$teamSeats[0]] <= $playerTotals[$teamSeats[1]]
+                ? $teamSeats[0]
+                : $teamSeats[1];
+        }
         return [
             'winnerTeam' => $winner,
             'points' => $winner === null ? 0 : 1,
             'kind' => $winner === null ? 'empate no fechamento' : 'fechamento',
-            'winnerSeat' => null,
+            'winnerSeat' => $winnerSeat,
             'reason' => 'fechamento',
             'pipTotals' => null,
             'teamPipTotals' => $teamTotals,

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/JsonDatabase.php';
+require_once __DIR__ . '/MySqlDatabase.php';
 require_once __DIR__ . '/DominoRules.php';
 require_once __DIR__ . '/ScoringService.php';
 require_once __DIR__ . '/DominoGame.php';
@@ -10,10 +10,16 @@ require_once __DIR__ . '/RankingService.php';
 require_once __DIR__ . '/GameService.php';
 require_once __DIR__ . '/LobbyService.php';
 
-function domino_database(): JsonDatabase
+function domino_database(): MySqlDatabase
 {
     static $database = null;
-    if (!$database) $database = new JsonDatabase(dirname(__DIR__) . DIRECTORY_SEPARATOR . 'storage');
+    if (!$database) {
+        $host = getenv('DB_HOST') ?: '127.0.0.1';
+        $name = getenv('DB_NAME_DOMINO') ?: 'domino';
+        $user = getenv('DB_USER') ?: 'root';
+        $password = getenv('DB_PASS') ?: '';
+        $database = new MySqlDatabase($host, '3306', $name, $user, $password);
+    }
     return $database;
 }
 
