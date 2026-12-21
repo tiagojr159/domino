@@ -218,8 +218,11 @@ try {
                 return LobbyService::currentState($state, $playerId);
             case 'leave_room':
                 LobbyService::dismissRoom($state, $playerId);
-                LobbyService::openHome($state, $playerId);
-                return LobbyService::currentState($state, $playerId);
+                $state['players'][$playerId]['screen'] = 'home';
+                $homeState = LobbyService::currentState($state, $playerId);
+                $homeState['screen'] = 'home';
+                $homeState['room'] = null;
+                return $homeState;
             case 'abandon':
                 LobbyService::abandonRoom($state, $playerId);
                 return LobbyService::currentState($state, $playerId);

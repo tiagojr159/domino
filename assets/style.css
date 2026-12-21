@@ -4593,6 +4593,8 @@ button {
 .recent-replay:hover, .recent-replay:focus-visible { background: rgba(255,255,255,.06); }
 .recent-replay span { color: #b9d8b5; }
 .replay-heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+.replay-result-panel { display:flex; flex-direction:column; align-items:center; gap:10px; margin-top:18px; }
+.replay-result-image { display:block; width:min(100%, 900px); height:auto; border-radius:12px; box-shadow:0 12px 34px #0008; }
 .replay-score { margin-top: 5px; color: #d8e99a; font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .replay-progress { color: #b9c9bd; text-align: center; }
 
@@ -4644,3 +4646,30 @@ button {
 
 .result-dialog { width:min(720px,96vw); padding:18px; }
 .result-preview { min-height:220px; background:#0b3028 url("../images/Painel%20de%20resultados%20Domin%C3%B3%20em%20verde%20esmeralda.png") center/cover no-repeat; }
+
+
+/* Mobile only: keep the active player's name at the table edge without covering tiles. */
+@media (max-width:560px) {
+  .game-table>.table-seat[data-seat].thinking .seat-badge,
+  .game-table>.table-seat[data-seat].current-turn .seat-badge {
+    background:rgba(8,42,32,.8)!important;
+    border-color:rgba(216,233,154,.2)!important;
+    box-shadow:none!important;
+    padding:2px!important;
+  }
+  .game-table>.table-seat.left .seat-badge {
+    position:absolute;
+    top:0;
+    left:0;
+    transform:none!important;
+    text-align:left;
+  }
+  .game-table>.table-seat.right .seat-badge {
+    position:absolute;
+    top:0;
+    right:0;
+    left:auto;
+    transform:none!important;
+    text-align:right;
+  }
+}

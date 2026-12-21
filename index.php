@@ -21,7 +21,7 @@ $turnCredential = getenv('DOMINO_TURN_CREDENTIAL');
       'urls' => $turnUrl, 'username' => $turnUser, 'credential' => $turnCredential,
   ]), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
   <?php endif; ?>
-  <link rel="stylesheet" href="assets/style.css?v=80">
+  <link rel="stylesheet" href="assets/style.css?v=82">
   <script src="assets/app.js?v=76" defer></script>
 </head>
 <body>

@@ -539,7 +539,10 @@
     try {
       const response = await request(action, payload);
       const next = extractState(response);
-      if (next) saveState(next, true);
+      if (next) {
+        if (action === 'leave_room') { next.screen = 'home'; next.room = null; }
+        saveState(next, true);
+      }
       if (action === 'pass') playSound('tile');
       selectedTile = null;
       return response;
@@ -871,7 +874,7 @@
     const room = { mySeat: 0, status: 'replay', seats };
     const name = players[last?.seat]?.name || 'Jogador';
     const description = !last ? 'Aguardando a primeira jogada.' : last.type === 'pass' ? `${esc(name)} passou a vez.` : `${esc(name)} jogou ${last.tile.a}|${last.tile.b} à ${last.side === 'left' ? 'esquerda' : 'direita'}.`;
-    return `<div class="game-layout"><section class="screen game-screen"><div class="replay-heading"><div><span class="eyebrow">Reprise da partida</span><h2 class="display-title">Rodada ${round?.number || 1}</h2><div class="replay-score" aria-live="polite">Placar · Equipe A ${replayScore[0]} × ${replayScore[1]} Equipe B</div></div><button class="button button-secondary" data-action="close-replay">Voltar ao histórico</button></div><nav class="replay-rounds" aria-label="Selecionar rodada">${replay.rounds.map((item, index) => `<button type="button" class="button button-small ${index === replay.roundIndex ? 'button-primary' : 'button-secondary'}" data-action="replay-round" data-round-index="${index}">${item.number || index + 1}</button>`).join('')}</nav><button type="button" class="button button-secondary button-small" data-action="share-round" data-round="${round?.number || 1}">Compartilhar esta rodada</button><div class="game-table" aria-label="Reprise da mesa de dominó">${seats.map(seat => seatMarkup(seat, room)).join('')}<div class="table-seat center"><div class="board-zone"><div class="board-pieces" data-round="replay:${esc(replay.id)}:${round?.number}">${board.length ? board.map((entry, index) => boardTile(entry, index, entry.tile.key === last?.tile?.key, 0, board.length, entry.tile.key === anchor)).join('') : '<div class="board-empty">A reprise vai começar.</div>'}</div><div class="board-values"><span>↑ ${left ?? '—'}</span><span>${right ?? '—'} ↓</span></div></div></div></div><div class="game-bottom"><div class="event-strip" aria-live="polite">${description}</div><button class="button button-secondary button-small" data-action="restart-replay">Recomeçar</button></div><p class="replay-progress">${replay.done ? 'Reprise concluída' : 'Uma jogada por segundo'} · Rodada ${replay.roundIndex + 1} de ${replay.rounds.length}</p></section></div>`;
+    return `<div class="game-layout"><section class="screen game-screen"><div class="replay-heading"><div><span class="eyebrow">Reprise da partida</span><h2 class="display-title">Rodada ${round?.number || 1}</h2><div class="replay-score" aria-live="polite">Placar · Equipe A ${replayScore[0]} × ${replayScore[1]} Equipe B</div></div><button class="button button-secondary" data-action="close-replay">Voltar ao histórico</button></div><nav class="replay-rounds" aria-label="Selecionar rodada">${replay.rounds.map((item, index) => `<button type="button" class="button button-small ${index === replay.roundIndex ? 'button-primary' : 'button-secondary'}" data-action="replay-round" data-round-index="${index}">${item.number || index + 1}</button>`).join('')}</nav><button type="button" class="button button-secondary button-small" data-action="share-round" data-round="${round?.number || 1}">Compartilhar esta rodada</button><div class="game-table" aria-label="Reprise da mesa de dominó">${seats.map(seat => seatMarkup(seat, room)).join('')}<div class="table-seat center"><div class="board-zone"><div class="board-pieces" data-round="replay:${esc(replay.id)}:${round?.number}">${board.length ? board.map((entry, index) => boardTile(entry, index, entry.tile.key === last?.tile?.key, 0, board.length, entry.tile.key === anchor)).join('') : '<div class="board-empty">A reprise vai começar.</div>'}</div><div class="board-values"><span>↑ ${left ?? '—'}</span><span>${right ?? '—'} ↓</span></div></div></div></div><div class="game-bottom"><div class="event-strip" aria-live="polite">${description}</div><button class="button button-secondary button-small" data-action="restart-replay">Recomeçar</button></div><p class="replay-progress">${replay.done ? 'Reprise concluída' : 'Uma jogada por segundo'} · Rodada ${replay.roundIndex + 1} de ${replay.rounds.length}</p>${replay.done && replay.result ? `<div class="replay-result-panel">${replay.resultImageUrl ? `<img class="replay-result-image" src="${esc(replay.resultImageUrl)}" alt="Imagem dos vencedores da partida"><button type="button" class="button button-secondary button-small" data-action="download-replay-result">Baixar imagem</button>` : '<button type="button" class="button button-primary" data-action="replay-result-image">Mostrar imagem dos vencedores</button>'}</div>` : ''}</section></div>`;
   }
   function advanceReplay() {
     if (!replay) return;
@@ -1310,12 +1313,16 @@
       const resultRoom = { id: result.id, winnerTeam: result.winnerTeam, score: result.score || [0, 0], matchFinishedAt: result.endedAt, seats: replay.players.map((player, seat) => ({ ...player, seat, team: player.team ?? seat % 2 })) };
       try {
         const blob = await createResultImage(resultRoom);
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(blob);
-        link.download = 'resultado-domino.png';
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+        replay.resultImageUrl = URL.createObjectURL(blob);
+        render(current);
       } catch (_) { showToast('N?o foi poss?vel gerar a imagem do resultado.'); }
+      return;
+    }
+    if (action === 'download-replay-result' && replay?.resultImageUrl) {
+      const link = document.createElement('a');
+      link.href = replay.resultImageUrl;
+      link.download = 'resultado-domino.png';
+      link.click();
       return;
     }
     if (action === 'close-result') { app.querySelector('.result-overlay')?.remove(); return; }
