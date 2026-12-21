@@ -4593,6 +4593,7 @@ button {
 .recent-replay:hover, .recent-replay:focus-visible { background: rgba(255,255,255,.06); }
 .recent-replay span { color: #b9d8b5; }
 .replay-heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+.replay-score { margin-top: 5px; color: #d8e99a; font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .replay-progress { color: #b9c9bd; text-align: center; }
 
 .recent-list { max-height: 290px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #52776a #102b25; padding-right: 5px; }

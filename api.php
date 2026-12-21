@@ -21,6 +21,30 @@ session_start();
 if (!isset($_SESSION['domino_csrf'])) $_SESSION['domino_csrf'] = bin2hex(random_bytes(32));
 require_once __DIR__ . '/app/bootstrap.php';
 
+function domino_replay_roster(array $history, array $results): array
+{
+    foreach ($results as $result) {
+        if (($result['id'] ?? '') !== ($history['id'] ?? '') || empty($result['players'])) continue;
+        $players = [];
+        for ($seat = 0; $seat < 4; $seat++) {
+            $players[$seat] = ['id' => 'bot-' . $seat, 'name' => 'Bot ' . ($seat + 1), 'type' => 'bot', 'team' => $seat % 2];
+        }
+        foreach ($result['players'] as $participant) {
+            $seat = (int)($participant['seat'] ?? -1);
+            if ($seat < 0 || $seat > 3 || !is_string($participant['name'] ?? null)) continue;
+            $players[$seat] = [
+                'id' => (string)($participant['id'] ?? ''),
+                'name' => $participant['name'],
+                'type' => 'human',
+                'team' => (int)($participant['team'] ?? ($seat % 2)),
+            ];
+        }
+        $history['players'] = array_values($players);
+        break;
+    }
+    return $history;
+}
+
 try {
     $database = domino_database();
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
@@ -86,6 +110,7 @@ try {
             return $history;
         });
         if (!$history || empty($history['rounds'])) domino_http_error(400, 'Esta partida antiga não possui jogadas gravadas.');
+        $history = domino_replay_roster($history, $database->read(static fn(array $state): array => $state['results']));
         echo json_encode(['ok' => true, 'state' => $history], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         exit;
     }
@@ -115,6 +140,7 @@ try {
                 $history = $state['match_history'][$id] ?? null;
                 if (!$history) foreach ($state['results'] as $item) if (($item['id'] ?? '') === $id) { $history = ['id' => $id, 'players' => $item['replayPlayers'] ?? [], 'rounds' => $item['replayRounds'] ?? []]; break; }
                 if (!$history) throw new DomainException('Hist?rico da partida n?o encontrado.');
+                $history = domino_replay_roster($history, $state['results']);
                 $selectedRound = null;
                 foreach ($history['rounds'] as $item) if ((int)($item['number'] ?? 0) === $roundNumber) { $selectedRound = $item; break; }
                 if (!$selectedRound) throw new DomainException('Rodada n?o encontrada.');

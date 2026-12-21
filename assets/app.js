@@ -820,33 +820,44 @@
   }
   function renderReplay() {
     const round = replay.rounds[replay.roundIndex];
-    const events = (round?.events || []).slice(0, replay.eventIndex);
+    const allRoundEvents = round?.events || [];
+    const events = allRoundEvents.slice(0, replay.eventIndex);
+    const replayScore = [0, 0];
+    replay.rounds.slice(0, replay.roundIndex + 1).forEach((item, index) => {
+      const roundEvents = index === replay.roundIndex ? events : (item.events || []);
+      for (const event of roundEvents) {
+        const result = event.type === 'round_end' ? event.result : null;
+        if (result && (result.winnerTeam === 0 || result.winnerTeam === 1)) {
+          replayScore[result.winnerTeam] += Number(result.points) || 0;
+        }
+      }
+    });
     const board = [];
     let left = null, right = null, anchor = '';
     const players = [...replay.players];
     for (const event of events) {
-      if (event.player) players[event.seat] = event.player;
       if (event.type !== 'play' || !event.tile) continue;
       const tile = event.tile;
       let oriented;
       if (!board.length) { oriented = [tile.a, tile.b]; left = tile.a; right = tile.b; anchor = tile.key; }
       else if (event.side === 'left') { oriented = tile.a === left ? [tile.b, tile.a] : [tile.a, tile.b]; left = oriented[0]; }
       else { oriented = tile.a === right ? [tile.a, tile.b] : [tile.b, tile.a]; right = oriented[1]; }
-      const entry = { tile, oriented, name: event.player?.name || players[event.seat]?.name || 'Jogador' };
+      const entry = { tile, oriented, name: players[event.seat]?.name || 'Jogador' };
       if (board.length && event.side === 'left') board.unshift(entry); else board.push(entry);
     }
     const last = [...events].reverse().find(event => event.type === 'play' || event.type === 'pass') || null;
     const seats = players.map((player, seat) => ({ ...player, seat, team: player.team ?? seat % 2, isYou: false, isTurn: !!last && last.seat === seat, isThinking: !!last && last.seat === seat, passed: !!last && last.seat === seat && last.type === 'pass', handCount: 0 }));
     const room = { mySeat: 0, status: 'replay', seats };
-    const name = last?.player?.name || players[last?.seat]?.name || 'Jogador';
+    const name = players[last?.seat]?.name || 'Jogador';
     const description = !last ? 'Aguardando a primeira jogada.' : last.type === 'pass' ? `${esc(name)} passou a vez.` : `${esc(name)} jogou ${last.tile.a}|${last.tile.b} à ${last.side === 'left' ? 'esquerda' : 'direita'}.`;
-    return `<div class="game-layout"><section class="screen game-screen"><div class="replay-heading"><div><span class="eyebrow">Reprise da partida</span><h2 class="display-title">Rodada ${round?.number || 1}</h2></div><button class="button button-secondary" data-action="close-replay">Voltar ao histórico</button></div><nav class="replay-rounds" aria-label="Selecionar rodada">${replay.rounds.map((item, index) => `<button type="button" class="button button-small ${index === replay.roundIndex ? 'button-primary' : 'button-secondary'}" data-action="replay-round" data-round-index="${index}">${item.number || index + 1}</button>`).join('')}</nav><button type="button" class="button button-secondary button-small" data-action="share-round" data-round="${round?.number || 1}">Compartilhar esta rodada</button><div class="game-table" aria-label="Reprise da mesa de dominó">${seats.map(seat => seatMarkup(seat, room)).join('')}<div class="table-seat center"><div class="board-zone"><div class="board-pieces" data-round="replay:${esc(replay.id)}:${round?.number}">${board.length ? board.map((entry, index) => boardTile(entry, index, entry.tile.key === last?.tile?.key, 0, board.length, entry.tile.key === anchor)).join('') : '<div class="board-empty">A reprise vai começar.</div>'}</div><div class="board-values"><span>↑ ${left ?? '—'}</span><span>${right ?? '—'} ↓</span></div></div></div></div><div class="game-bottom"><div class="event-strip" aria-live="polite">${description}</div><button class="button button-secondary button-small" data-action="restart-replay">Recomeçar</button></div><p class="replay-progress">${replay.done ? 'Reprise concluída' : 'Uma jogada por segundo'} · Rodada ${replay.roundIndex + 1} de ${replay.rounds.length}</p></section></div>`;
+    return `<div class="game-layout"><section class="screen game-screen"><div class="replay-heading"><div><span class="eyebrow">Reprise da partida</span><h2 class="display-title">Rodada ${round?.number || 1}</h2><div class="replay-score" aria-live="polite">Placar · Equipe A ${replayScore[0]} × ${replayScore[1]} Equipe B</div></div><button class="button button-secondary" data-action="close-replay">Voltar ao histórico</button></div><nav class="replay-rounds" aria-label="Selecionar rodada">${replay.rounds.map((item, index) => `<button type="button" class="button button-small ${index === replay.roundIndex ? 'button-primary' : 'button-secondary'}" data-action="replay-round" data-round-index="${index}">${item.number || index + 1}</button>`).join('')}</nav><button type="button" class="button button-secondary button-small" data-action="share-round" data-round="${round?.number || 1}">Compartilhar esta rodada</button><div class="game-table" aria-label="Reprise da mesa de dominó">${seats.map(seat => seatMarkup(seat, room)).join('')}<div class="table-seat center"><div class="board-zone"><div class="board-pieces" data-round="replay:${esc(replay.id)}:${round?.number}">${board.length ? board.map((entry, index) => boardTile(entry, index, entry.tile.key === last?.tile?.key, 0, board.length, entry.tile.key === anchor)).join('') : '<div class="board-empty">A reprise vai começar.</div>'}</div><div class="board-values"><span>↑ ${left ?? '—'}</span><span>${right ?? '—'} ↓</span></div></div></div></div><div class="game-bottom"><div class="event-strip" aria-live="polite">${description}</div><button class="button button-secondary button-small" data-action="restart-replay">Recomeçar</button></div><p class="replay-progress">${replay.done ? 'Reprise concluída' : 'Uma jogada por segundo'} · Rodada ${replay.roundIndex + 1} de ${replay.rounds.length}</p></section></div>`;
   }
   function advanceReplay() {
     if (!replay) return;
     const events = replay.rounds[replay.roundIndex]?.events || [];
     const nextAction = events.findIndex((item, index) => index >= replay.eventIndex && (item.type === 'play' || item.type === 'pass'));
     if (nextAction >= 0) replay.eventIndex = nextAction + 1;
+    else if (replay.eventIndex < events.length) replay.eventIndex = events.length;
     else if (replay.roundIndex + 1 < replay.rounds.length) { replay.roundIndex++; replay.eventIndex = 0; }
     else { replay.done = true; clearInterval(replayTimer); replayTimer = null; }
     render(current);
