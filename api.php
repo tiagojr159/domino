@@ -28,9 +28,9 @@ try {
         if ($action === 'shared_replay') {
             $token = $_GET['token'] ?? '';
             $roundNumber = filter_var($_GET['round'] ?? null, FILTER_VALIDATE_INT);
-            if (!is_string($token) || !preg_match('/^[a-f0-9]{48}$/', $token) || !$roundNumber || $roundNumber < 1) domino_http_error(400, 'Link de reprise inv?lido.');
+            if (!is_string($token) || !preg_match('/^[a-f0-9]{48}$/', $token) || !$roundNumber || $roundNumber < 1) domino_http_error(400, 'Link de reprise inválido.');
             $history = $database->read(static fn(array $state): ?array => $state['shared_replays'][$token] ?? null);
-            if (!$history || (int)$history['round'] !== $roundNumber) domino_http_error(404, 'Essa reprise n?o est? dispon?vel.');
+            if (!$history || (int)$history['round'] !== $roundNumber) domino_http_error(404, 'Essa reprise não está disponível.');
             echo json_encode(['ok' => true, 'replay' => $history['replay']], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             exit;
         }
@@ -51,6 +51,7 @@ try {
                 'screen' => 'home',
                 'openRooms' => LobbyService::listOpenRooms($state),
                 'publicRooms' => LobbyService::listPublicRooms($state),
+                'recentResults' => array_slice($state['results'], 0, 8),
             ]);
         }
         echo json_encode(['ok' => true, 'csrf' => $_SESSION['domino_csrf'], 'state' => $data], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
@@ -67,6 +68,27 @@ try {
     $action = $payload['action'] ?? '';
     if (!is_string($action)) domino_http_error(400, 'Ação inválida.');
     $playerId = domino_player_id();
+
+    // Recent match replays are public move-by-move histories and can be watched before joining.
+    if ($action === 'replay') {
+        $id = $payload['roomId'] ?? '';
+        if (!is_string($id)) domino_http_error(400, 'Partida inválida.');
+        $history = $database->read(static function (array $state) use ($id): ?array {
+            $history = $state['match_history'][$id] ?? null;
+            if (!$history) {
+                foreach ($state['results'] as $item) {
+                    if (($item['id'] ?? '') === $id && !empty($item['replayRounds'])) {
+                        $history = ['id' => $id, 'players' => $item['replayPlayers'] ?? [], 'rounds' => $item['replayRounds']];
+                        break;
+                    }
+                }
+            }
+            return $history;
+        });
+        if (!$history || empty($history['rounds'])) domino_http_error(400, 'Esta partida antiga não possui jogadas gravadas.');
+        echo json_encode(['ok' => true, 'state' => $history], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        exit;
+    }
 
     if ($action === 'join') {
         if (!isset($payload['name']) || !is_string($payload['name'])) domino_http_error(422, 'Digite seu nome com texto.');
