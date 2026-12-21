@@ -22,7 +22,7 @@ $turnCredential = getenv('DOMINO_TURN_CREDENTIAL');
   ]), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
   <?php endif; ?>
   <link rel="stylesheet" href="assets/style.css?v=80">
-  <script src="assets/app.js?v=74" defer></script>
+  <script src="assets/app.js?v=76" defer></script>
 </head>
 <body>
   <div class="ambient ambient-one"></div>

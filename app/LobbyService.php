@@ -426,12 +426,44 @@ final class LobbyService
         unset($call);
     }
 
+    public static function pruneStaleWaitingMembers(array &$state): void
+    {
+        $cutoff = time() - 45;
+        foreach ($state['rooms'] as $roomId => &$room) {
+            if (($room['status'] ?? '') !== 'waiting') continue;
+            $previous = $room['humanMembers'] ?? [];
+            $room['humanMembers'] = array_values(array_filter($previous, static function (array $member) use ($state, $cutoff): bool {
+                $player = $state['players'][$member['id'] ?? ''] ?? null;
+                return $player && (int)($player['lastSeen'] ?? 0) >= $cutoff;
+            }));
+            $removed = count($previous) !== count($room['humanMembers']);
+            if (!$removed) continue;
+            foreach ($previous as $member) {
+                $id = $member['id'] ?? '';
+                if ($id !== '' && !array_filter($room['humanMembers'], static fn(array $active): bool => ($active['id'] ?? '') === $id)
+                    && isset($state['players'][$id])) $state['players'][$id]['screen'] = 'home';
+            }
+            if (!$room['humanMembers']) {
+                unset($state['rooms'][$roomId]);
+                foreach ($state['invites'] as &$invite) {
+                    if (($invite['status'] ?? '') === 'pending' && ($invite['roomId'] ?? null) === $roomId) $invite['status'] = 'cancelled';
+                }
+                unset($invite);
+                continue;
+            }
+            $ownerPresent = array_filter($room['humanMembers'], static fn(array $member): bool => ($member['id'] ?? '') === ($room['ownerId'] ?? ''));
+            if (!$ownerPresent) $room['ownerId'] = $room['humanMembers'][0]['id'];
+        }
+        unset($room);
+    }
+
     public static function currentState(array &$state, string $playerId, ?int $voiceCursor = null): array
     {
         self::requirePlayer($state, $playerId);
         if (time() - (int)($state['players'][$playerId]['lastSeen'] ?? 0) >= 5) {
             $state['players'][$playerId]['lastSeen'] = time();
         }
+        self::pruneStaleWaitingMembers($state);
         foreach ($state['invites'] as &$invite) {
             if (($invite['status'] ?? '') === 'pending' && (int)$invite['createdAt'] + 180 < time()) $invite['status'] = 'expired';
         }

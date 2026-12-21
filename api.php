@@ -70,13 +70,16 @@ try {
             });
             if (!$data['player']) unset($_SESSION['domino_player_id']);
         } else {
-            $data = $database->read(static fn(array $state): array => [
-                'player' => null,
-                'screen' => 'home',
-                'openRooms' => LobbyService::listOpenRooms($state),
-                'publicRooms' => LobbyService::listPublicRooms($state),
-                'recentResults' => array_slice($state['results'], 0, 8),
-            ]);
+            $data = $database->transaction(static function (array &$state): array {
+                LobbyService::pruneStaleWaitingMembers($state);
+                return [
+                    'player' => null,
+                    'screen' => 'home',
+                    'openRooms' => LobbyService::listOpenRooms($state),
+                    'publicRooms' => LobbyService::listPublicRooms($state),
+                    'recentResults' => array_slice($state['results'], 0, 8),
+                ];
+            });
         }
         echo json_encode(['ok' => true, 'csrf' => $_SESSION['domino_csrf'], 'state' => $data], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         exit;
@@ -110,8 +113,11 @@ try {
             return $history;
         });
         if (!$history || empty($history['rounds'])) domino_http_error(400, 'Esta partida antiga não possui jogadas gravadas.');
-        $history = domino_replay_roster($history, $database->read(static fn(array $state): array => $state['results']));
-        echo json_encode(['ok' => true, 'state' => $history], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $results = $database->read(static fn(array $state): array => $state['results']);
+        $history = domino_replay_roster($history, $results);
+        $result = null;
+        foreach ($results as $item) if (($item['id'] ?? '') === $id) { $result = $item; break; }
+        echo json_encode(['ok' => true, 'state' => array_merge($history, ['result' => $result])], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         exit;
     }
 
@@ -212,6 +218,7 @@ try {
                 return LobbyService::currentState($state, $playerId);
             case 'leave_room':
                 LobbyService::dismissRoom($state, $playerId);
+                LobbyService::openHome($state, $playerId);
                 return LobbyService::currentState($state, $playerId);
             case 'abandon':
                 LobbyService::abandonRoom($state, $playerId);

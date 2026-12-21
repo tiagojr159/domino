@@ -199,7 +199,11 @@
     let data;
     try { data = await response.json(); }
     catch (_) { throw new Error('O servidor respondeu em um formato inesperado.'); }
-    if (!response.ok || !data.ok) throw new Error(data.error || 'Não foi possível concluir a ação.');
+    if (!response.ok || !data.ok) {
+      const error = new Error(data.error || 'N\u00e3o foi poss\u00edvel concluir a a\u00e7\u00e3o.');
+      error.status = response.status;
+      throw error;
+    }
     setConnection(true);
     return data;
   }
@@ -540,6 +544,23 @@
       selectedTile = null;
       return response;
     } catch (error) {
+      if (error.status === 401) {
+        clearInterval(replayTimer);
+        replayTimer = null;
+        replay = null;
+        stopVoiceTransport();
+        current = null;
+        try {
+          const response = await request('bootstrap');
+          csrf = response.csrf || csrf;
+          saveState(response.state || { player: null, screen: 'home' }, true);
+          showToast('Sua sess\u00e3o expirou. Voc\u00ea voltou ao in\u00edcio.');
+        } catch (_) {
+          setConnection(false);
+          showToast(error.message);
+        }
+        return null;
+      }
       showToast(error.message);
       await sync();
       return null;
@@ -1283,6 +1304,20 @@
     }
     if (action === 'close-replay') { clearInterval(replayTimer); replayTimer = null; replay = null; lastRender = ''; return render(current); }
     if (action === 'restart-replay') { startReplay(); return; }
+    if (action === 'replay-result-image') {
+      if (!replay?.result) return;
+      const result = replay.result;
+      const resultRoom = { id: result.id, winnerTeam: result.winnerTeam, score: result.score || [0, 0], matchFinishedAt: result.endedAt, seats: replay.players.map((player, seat) => ({ ...player, seat, team: player.team ?? seat % 2 })) };
+      try {
+        const blob = await createResultImage(resultRoom);
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'resultado-domino.png';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+      } catch (_) { showToast('N?o foi poss?vel gerar a imagem do resultado.'); }
+      return;
+    }
     if (action === 'close-result') { app.querySelector('.result-overlay')?.remove(); return; }
     if (action === 'download-result' || action === 'share-result') {
       try {
